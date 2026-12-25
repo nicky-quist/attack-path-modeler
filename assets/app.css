@@ -4,41 +4,43 @@
  * One stylesheet rather than two <style> blocks, because the dashboard and the
  * builder are one product and were drifting apart: different button shapes,
  * two slightly different dark backgrounds, three different greys for "muted
- * text". The palette here is also the palette src/report.py draws with, so the
- * static report and the web views read as the same tool.
+ * text".
  */
 
+@font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; src: url(fonts/archivo.woff2) format("woff2"); }
+
 :root {
+  color-scheme: light;
   /* Surfaces, dark to light. Each step is a real elevation, not decoration. */
-  --bg:        #0f1120;
-  --surface:   #171b2f;
-  --surface-2: #1f2440;
-  --surface-3: #2a3054;
+  --bg:        #e8e9ea;
+  --surface:   #f6f6f6;
+  --surface-2: #ffffff;
+  --surface-3: #d9dbdd;
 
-  --line:      #2c3355;
-  --line-soft: rgba(255, 255, 255, 0.06);
+  --line:      #cfd2d5;
+  --line-soft: #dfe1e3;
 
-  --text:      #e9ebf5;
-  --text-dim:  #9aa2bd;
-  --text-faint:#6c7495;
+  --text:      #15171a;
+  --text-dim:  #4f555c;
+  --text-faint:#646a72;
 
   /* Semantic colour. Red is always "risk", blue is always "likelihood /
      EPSS", amber is always "crown jewel". They never mean anything else. */
-  --risk:      #ff5d5d;
-  --risk-dim:  #7a2b2b;
-  --info:      #4dabf7;
-  --info-dim:  #2b4a6b;
-  --good:      #3ddc97;
-  --good-dim:  #235c44;
-  --jewel:     #ffd166;
+  --risk:      #d81e16;
+  --risk-dim:  #f0b5b1;
+  --info:      #15171a;
+  --info-dim:  #b9bec4;
+  --good:      #17784c;
+  --good-dim:  #9fd0b8;
+  --jewel:     #8a5a00;
 
   --radius:    10px;
   --radius-sm: 6px;
 
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: Archivo, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow: 0 10px 30px #00000022;
 }
 
 * { box-sizing: border-box; }
@@ -49,13 +51,13 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 15.5px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 a { color: var(--info); text-decoration: none; transition: color 0.15s; }
-a:hover { color: #a5d4fb; text-decoration: underline; }
+a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 code, .mono { font-family: var(--mono); font-size: 0.92em; }
 
@@ -72,9 +74,9 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 18px;
-  height: 56px;
-  background: var(--surface);
+  padding: 0 40px;
+  height: 58px;
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -85,21 +87,21 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
   min-width: 0;
 }
 .topbar .brand h1 {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 19px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   margin: 0;
   white-space: nowrap;
 }
 .topbar .brand .tag {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .topbar .spacer { flex: 1; }
-.topbar nav { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+.topbar nav { display: flex; align-items: center; gap: 22px; font-size: 15.5px; font-weight: 600; }
 /* The bar is a fixed 56px; a wrapping link pushes its second line out of it. */
 .topbar nav a { white-space: nowrap; }
 
@@ -133,8 +135,8 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
   letter-spacing: 0.05em;
   vertical-align: 1px;
 }
-.badge.kev   { background: var(--risk-dim);  color: #ffc9c9; }
-.badge.jewel { background: #5c4a1c;          color: var(--jewel); }
+.badge.kev   { background: var(--risk-dim);  color: #7d0f0a; }
+.badge.jewel { background: #f7dfa4;          color: var(--jewel); }
 .badge.zone  { background: var(--surface-3); color: var(--text-dim); font-weight: 600; letter-spacing: 0.02em; }
 
 .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line-soft); }
@@ -166,7 +168,8 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 
 button {
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;
+  min-height: 40px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
@@ -175,18 +178,18 @@ button {
 .btn {
   background: var(--surface-2);
   border-color: var(--line);
-  color: var(--text-dim);
-  padding: 6px 11px;
+  color: var(--text);
+  padding: 6px 14px;
 }
 .btn:hover { background: var(--surface-3); color: var(--text); }
-.btn.is-on { background: var(--info-dim); border-color: var(--info); color: #cfe8ff; }
+.btn.is-on { background: var(--text); border-color: var(--text); color: #fff; }
 .btn-primary {
   background: var(--risk);
   color: #fff;
   font-weight: 600;
-  padding: 10px 14px;
+  padding: 6px 16px;
 }
-.btn-primary:hover { background: #e64d4d; }
+.btn-primary:hover { background: #b3150e; }
 .btn-primary:disabled { background: var(--surface-3); color: var(--text-faint); cursor: not-allowed; }
 
 /* -------------------------------------------------------------------- forms */
@@ -194,24 +197,24 @@ button {
 label.field { display: block; }
 label.field > span {
   display: block;
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
   margin-bottom: 4px;
 }
 input[type=text] {
   width: 100%;
-  background: var(--bg);
+  background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
+  min-height: 40px;
+  font-size: 15px;
   padding: 8px 9px;
 }
 input[type=text]::placeholder { color: var(--text-faint); }
-input[type=text]:focus { outline: none; border-color: var(--info); box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.15); }
+input[type=text]:focus { outline: none; border-color: var(--info); box-shadow: 0 0 0 3px #15171a22; }
 input.mono { font-family: var(--mono); }
 
 /* ------------------------------------------------------------------- notice */
@@ -224,13 +227,13 @@ input.mono { font-family: var(--mono); }
   font-size: 13px;
   line-height: 1.65;
 }
-.notice.info    { border-color: var(--info-dim); background: #16273a; color: #bcd9f5; }
-.notice.error   { border-color: var(--risk-dim); background: #2e1a1e; color: #f5bcbc; }
-.notice.success { border-color: var(--good-dim); background: #162c24; color: #b7edcf; }
+.notice.info    { border-color: var(--info-dim); background: #fff; color: var(--text); }
+.notice.error   { border-color: var(--risk-dim); background: #fff1f0; color: #7d0f0a; }
+.notice.success { border-color: var(--good-dim); background: #fff; color: var(--text); }
 
 /* ----------------------------------------------------------------- scrollbar */
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 5px; border: 2px solid var(--bg); }
-::-webkit-scrollbar-thumb:hover { background: #3a4270; }
+::-webkit-scrollbar-thumb:hover { background: #aeb3b8; }

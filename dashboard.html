@@ -3,234 +3,106 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Attack Path Modeler — Dashboard</title>
+<title>Attack Path Modeler</title>
 <meta name="description" content="Interactive attack graph laid out by network zone, ranking the most probable chains to a crown-jewel asset by EPSS and CISA KEV exploitation probability rather than CVSS severity.">
-<script src="https://d3js.org/d3.v7.min.js"></script>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  /* Dashboard-specific layout. Shared tokens and components live in app.css. */
-  .main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  .main { position: relative; display: grid; grid-template-columns: minmax(340px, 34%) minmax(0, 1fr); min-height: 0; }
+  .side { padding: 34px 12px 28px 40px; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 34px; z-index: 2; }
+  .stage { position: relative; min-width: 0; overflow: hidden; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 
-  .sidebar {
-    background: var(--bg);
-    border-right: 1px solid var(--line);
-    padding: 14px;
-    overflow-y: auto;
-    min-height: 0;
-  }
+  #prob { font-size: clamp(76px, 9.4vw, 148px); font-stretch: 70%; font-weight: 700; line-height: .84; letter-spacing: -.035em; color: var(--risk); margin-left: -5px; }
+  #lead { font-size: clamp(19px, 1.65vw, 25px); line-height: 1.25; font-weight: 500; margin: 14px 0 0; max-width: 22em; text-wrap: balance; }
 
-  .canvas { position: relative; min-width: 0; overflow: hidden; }
-  .canvas svg { display: block; width: 100%; height: 100%; cursor: grab; }
-  .canvas svg.is-panning { cursor: grabbing; }
+  .hop { display: grid; grid-template-columns: 26px 1fr auto; gap: 0 12px; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+  .hop i { grid-row: 1 / 3; position: relative; }
+  .hop i::before { content: ""; position: absolute; left: 6px; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); border: 3px solid #b9bcc0; transition: background .3s, border-color .3s; z-index: 1; }
+  .hop:not(:last-child) i::after { content: ""; position: absolute; left: 11px; top: 16px; bottom: -6px; width: 3px; background: #c9ccd0; }
+  .hop.hit i::before { background: var(--risk); border-color: var(--risk); }
+  .hop b { font-size: 18px; font-weight: 650; }
+  .hop em { font-style: normal; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .hop small { grid-column: 2 / 4; font-size: 14px; color: var(--text-dim); padding-bottom: 18px; }
+  .hop:hover b, .choke:hover span { text-decoration: underline; text-underline-offset: 3px; }
 
-  /* Controls float over the canvas rather than eating sidebar height, which is
-     needed for the panels that carry the actual findings. */
-  .controls {
-    position: absolute; top: 12px; right: 12px;
-    display: flex; gap: 6px;
-    background: rgba(15, 17, 32, 0.82);
-    backdrop-filter: blur(6px);
-    padding: 6px; border: 1px solid var(--line); border-radius: var(--radius);
-  }
-  .search-wrap { position: absolute; top: 12px; left: 12px; width: 210px; }
-  .search-wrap input { background: rgba(15, 17, 32, 0.86); backdrop-filter: blur(6px); }
+  h2 { font-size: 18px; font-weight: 650; margin: 0 0 12px; }
+  .choke { display: grid; grid-template-columns: 10em 1fr 3em; align-items: center; gap: 12px; width: 100%; min-height: 32px; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .choke u { display: block; height: 12px; background: var(--text); border-radius: 2px; }
+  .choke:first-of-type u { background: var(--risk); }
+  .choke em { font-style: normal; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
 
-  /* Zone lanes: the segmentation policy, drawn. An attacker enters at the left
-     lane and has to cross a boundary for every lane to the right. */
-  .lane rect { fill: var(--surface); fill-opacity: 0.5; stroke: var(--line); stroke-dasharray: 3 5; }
-  .lane text {
-    fill: var(--text-faint); font-size: 11px; font-weight: 650;
-    letter-spacing: 0.14em; text-transform: uppercase; text-anchor: middle;
-  }
+  .tools { position: absolute; top: 22px; right: 32px; display: flex; gap: 8px; z-index: 3; }
+  .tools input { width: 150px; }
+  #tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #tags div { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 14px; font-weight: 550; line-height: 1.15; text-align: center; text-shadow: 0 0 4px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); transition: opacity .2s; }
+  #tags .hot { font-weight: 750; }
+  #tags .zone { font-size: 26px; font-stretch: 74%; font-weight: 700; color: #7b8087; text-transform: capitalize; }
+  #tags .faded { opacity: .15; }
 
-  .edge { stroke: #59608c; stroke-opacity: 0.22; stroke-width: 1; fill: none; }
-  .edge.kev { stroke: #6f5a72; stroke-opacity: 0.34; }
-  /* A hovered or selected host's own links, pulled forward so they read. */
-  .edge.lit { stroke: #aab2e0; stroke-opacity: 0.85; stroke-width: 1.6; }
-  .risk-edge { stroke: var(--risk); stroke-width: 2.6; fill: none; filter: drop-shadow(0 0 4px rgba(255, 93, 93, 0.5)); }
-  .risk-edge.flow { stroke-dasharray: 7 6; animation: flow 1.1s linear infinite; }
-  @keyframes flow { to { stroke-dashoffset: -13; } }
-
-  .node { cursor: pointer; }
-  .node circle.body { stroke: rgba(0, 0, 0, 0.45); stroke-width: 1; }
-  .node text {
-    font-size: 11.5px; fill: var(--text); pointer-events: none;
-    text-anchor: middle; paint-order: stroke;
-    stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round;
-  }
-  /* One opacity knob drives hover-neighbourhood focus, search filtering and
-     selection, so they can never disagree about what is dimmed. */
-  .faded { opacity: 0.12; }
-  .node, .edge, .risk-edge { transition: opacity 0.15s; }
-
-  #tooltip {
-    position: absolute; pointer-events: none; display: none; z-index: 20;
-    max-width: 300px; padding: 10px 12px;
-    background: var(--surface-2); border: 1px solid var(--line);
-    border-radius: var(--radius-sm); box-shadow: var(--shadow);
-    font-size: 12px; line-height: 1.6;
-  }
-  #tooltip .t-title { font-weight: 650; font-size: 13px; }
-  #tooltip .t-sub { color: var(--text-faint); font-size: 11px; }
-  #tooltip ul { margin: 7px 0 0; padding: 0; list-style: none; }
-  #tooltip li { padding: 2px 0; border-top: 1px solid var(--line-soft); }
-
-  /* Chain hops */
-  .hop { display: grid; grid-template-columns: 14px 1fr; gap: 8px; cursor: pointer; }
-  .hop .rail { position: relative; }
-  .hop .rail::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--risk-dim); }
-  .hop:last-child .rail::before { bottom: 50%; }
-  .hop:first-child .rail::before { top: 50%; }
-  .hop .dot { position: absolute; left: 2px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--risk); }
-  .hop .body { padding-bottom: 10px; min-width: 0; }
-  .hop .host { font-size: 13px; font-weight: 600; }
-  .hop .via { font-size: 11.5px; color: var(--text-faint); font-family: var(--mono); }
-  .hop:last-child .body { padding-bottom: 0; }
-
-  .prob { display: flex; align-items: baseline; gap: 7px; margin-bottom: 12px; }
-  .prob .n { font-size: 27px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--risk); }
-  .prob .l { font-size: 11.5px; color: var(--text-faint); }
-
-  .legend-row { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 12px; color: var(--text-dim); }
-  .legend-row svg { flex: none; }
-  .ramp { height: 8px; border-radius: 4px; margin: 2px 0 5px; }
-  .ramp-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-faint); }
-
-  .vuln { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line-soft); font-size: 12px; }
-  .vuln .cve { font-family: var(--mono); font-size: 11.5px; }
-  .vuln .p { color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-  #fallback {
-    position: absolute; inset: 0; display: none;
-    align-items: center; justify-content: center; padding: 30px;
-  }
+  #detail { position: absolute; right: 32px; bottom: 26px; width: 330px; background: #fff; border-radius: 10px; padding: 18px 20px; box-shadow: 0 12px 40px #0000002b; z-index: 3; max-height: 60%; overflow: auto; }
+  #detail[hidden], #fallback[hidden] { display: none; }
+  #detail h3 { font-size: 21px; font-weight: 700; margin: 0 28px 2px 0; }
+  #detail p { margin: 0 0 12px; color: var(--text-dim); }
+  #detail li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  #detail ul { list-style: none; margin: 0; padding: 0; }
+  #detail li small { color: var(--text-dim); grid-column: 1 / 3; }
+  #detail .x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; background: none; border: 0; font-size: 22px; line-height: 1; cursor: pointer; color: var(--text-dim); }
+  #key { position: absolute; left: 20px; bottom: 22px; font-size: 14px; color: var(--text-dim); display: flex; flex-wrap: wrap; gap: 4px 20px; right: 380px; }
+  #key i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 2px; vertical-align: -1px; }
+  #fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; z-index: 4; }
   #fallback .notice { max-width: 460px; }
 
   @media (max-width: 900px) {
-    .main { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-    .sidebar { border-right: none; border-top: 1px solid var(--line); max-height: 45vh; }
-    .canvas { order: -1; }
+    .topbar { padding: 0 18px; } .topbar .tag { display: none; }
+    html, body, .app { height: auto; overflow: visible; }
+    .main { grid-template-columns: minmax(0, 1fr); }
+    .side { display: contents; }
+    .side > * { margin: 0 18px 26px; min-width: 0; }
+    #top { order: 1; margin-top: 24px; } .stage { order: 2; height: 600px; margin-bottom: 26px; } #hops { order: 3; } #cross { order: 4; }
+    .tools { left: 18px; right: 18px; top: 0; flex-wrap: wrap; } .tools input { flex: 1; min-width: 110px; }
+    #key { right: 18px; left: 18px; bottom: 0; } #detail { left: 18px; right: 18px; width: auto; bottom: 10px; }
+    #tags div { font-size: 12.5px; } #tags .zone { font-size: 20px; }
   }
 </style>
 </head>
 <body>
 <div class="app">
-
   <header class="topbar">
-    <div class="brand">
-      <h1>Attack Path Modeler</h1>
-      <span class="tag" id="source-label">loading&hellip;</span>
-    </div>
+    <div class="brand"><h1>Attack Path Modeler</h1><span class="tag" id="source-label">loading&hellip;</span></div>
     <div class="spacer"></div>
-    <nav>
-      <a href="builder.html">Build from known CVEs &rarr;</a>
-    </nav>
+    <nav><a id="sample" href="dashboard.html" hidden>View the sample network</a><a href="builder.html">Build your own</a></nav>
   </header>
-
   <div class="main">
-    <aside class="sidebar">
-
-      <div class="card">
-        <h2>Estate</h2>
-        <div class="metrics" id="metrics"></div>
+    <div class="side">
+      <div id="top"><div id="prob"></div><p id="lead"></p></div>
+      <div id="hops"></div>
+      <div id="cross"></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="map" role="img"></canvas>
+      <div id="tags"></div>
+      <div class="tools">
+        <input type="text" id="search" placeholder="Find a host" aria-label="Find a host" autocomplete="off">
+        <button class="btn" id="links" aria-pressed="false">All links</button>
+        <button class="btn" id="home">Reset view</button>
+        <button class="btn-primary" id="play">Replay attack</button>
       </div>
-
-      <div class="card">
-        <h2>Most probable chain</h2>
-        <div id="chain"></div>
-      </div>
-
-      <div class="card">
-        <h2>Choke points <span class="count">share of top chains</span></h2>
-        <div id="chokes"></div>
-      </div>
-
-      <div class="card" id="detail-card" style="display:none">
-        <h2>Selected host</h2>
-        <div id="detail"></div>
-      </div>
-
-      <div class="card">
-        <h2>Legend</h2>
-        <div class="ramp" id="ramp"></div>
-        <div class="ramp-labels"><span>P(exploit) 0</span><span>1</span></div>
-        <div class="legend-row">
-          <svg width="34" height="20"><circle cx="9" cy="10" r="5" fill="#4a6a8f"></circle><circle cx="25" cy="10" r="9" fill="#ff4d4d"></circle></svg>
-          size and colour = P(exploit), not CVSS
-        </div>
-        <div class="legend-row">
-          <svg width="34" height="20"><circle cx="17" cy="10" r="7" fill="#7a4a5a" stroke="#ff5d5d" stroke-width="2"></circle></svg>
-          red outline = CVE on the CISA KEV list
-        </div>
-        <div class="legend-row">
-          <svg width="34" height="20"><circle cx="17" cy="10" r="6" fill="#5c5c8a"></circle><circle cx="17" cy="10" r="10" fill="none" stroke="#ffd166" stroke-width="1.6"></circle></svg>
-          amber halo = crown-jewel asset
-        </div>
-        <div class="legend-row">
-          <svg width="34" height="20"><line x1="2" y1="10" x2="32" y2="10" stroke="#ff5d5d" stroke-width="2.6"></line></svg>
-          the most probable chain to a crown jewel
-        </div>
-        <div class="legend-row">
-          <svg width="34" height="20"><line x1="2" y1="10" x2="28" y2="10" stroke="#aab2e0" stroke-width="1.6"></line><path d="M28,6L34,10L28,14Z" fill="#aab2e0"></path></svg>
-          hover or click a host to reveal its own links
-        </div>
-      </div>
-
-    </aside>
-
-    <div class="canvas" id="canvas">
-      <div class="search-wrap">
-        <input type="text" id="search" placeholder="Filter hosts&hellip;" autocomplete="off">
-      </div>
-      <div class="controls">
-        <button class="btn is-on" id="toggle-labels" title="Show or hide hostname labels">Labels</button>
-        <button class="btn" id="toggle-focus" title="Dim everything that is not on the most probable chain">Chain only</button>
-        <button class="btn" id="toggle-links" title="Show every allowed link at once. Otherwise a host's own links appear when you hover it.">All links</button>
-        <button class="btn" id="fit" title="Fit the whole graph in view">Fit</button>
-      </div>
-      <svg id="graph"></svg>
-      <div id="fallback"></div>
+      <div id="key"><span><i style="background:var(--risk)"></i>Most likely path</span><span><i style="background:#8d959d;width:7px;height:16px;vertical-align:-3px"></i>Taller is easier to exploit</span><span><i style="background:#f0b429;transform:rotate(45deg) scale(.85)"></i>What the attacker wants</span></div>
+      <div id="detail" hidden></div>
+      <div id="fallback" hidden></div>
     </div>
   </div>
 </div>
 
-<div id="tooltip"></div>
-
+<script src="assets/scene.min.js"></script>
 <script>
-// ---------------------------------------------------------------- utilities
-
 // Hostnames, CVE IDs, services and ports all trace back to something a person
 // typed into builder.html or a known_hosts spec, so they are untrusted input
 // and must never reach .innerHTML raw.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-const idOf = v => (v && typeof v === "object") ? v.id : v;
-const radius = d => 8 + (d.max_p_exploit ?? 0) * 12;
-
-// Cool where exploitation is unlikely, hot where it is near-certain. Deliberately
-// not d3's RdYlGn: green reads as "safe, handled" on a dark ground, and a host at
-// p=0.2 is not handled, just less urgent.
-const riskScale = d3.scaleSequential(d3.interpolateRgbBasis(
-  ["#4a6a8f", "#4c8f8a", "#c8a13e", "#e8613c", "#ff4d4d"])).domain([0, 1]).clamp(true);
-
-const tooltip = d3.select("#tooltip");
-function showTip(html, event) {
-  tooltip.style("display", "block").html(html);
-  moveTip(event);
-}
-function moveTip(event) {
-  const box = tooltip.node().getBoundingClientRect();
-  const x = Math.min(event.pageX + 14, window.innerWidth - box.width - 10);
-  const y = Math.max(10, Math.min(event.pageY - 20, window.innerHeight - box.height - 10));
-  tooltip.style("left", x + "px").style("top", y + "px");
-}
-const hideTip = () => tooltip.style("display", "none");
-
-d3.select("#ramp").style("background",
-  "linear-gradient(to right, " + d3.range(0, 1.01, 0.1).map(riskScale).join(",") + ")");
-
-// -------------------------------------------------------------------- render
+const $ = id => document.getElementById(id);
+const pct = p => { const v = (p ?? 0) * 100; return (v > 0 && v < 0.1 ? "<0.1" : v > 99.9 && v < 100 ? "99.9" : v >= 10 && Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + "%"; };
 
 // On GitHub Pages the builder runs the pipeline in the browser and leaves the
 // result in localStorage, since a static site cannot rewrite data/graph.json.
@@ -238,470 +110,105 @@ d3.select("#ramp").style("background",
 if (new URLSearchParams(location.search).get("data") === "browser") {
   let built = null;
   try { built = JSON.parse(localStorage.getItem("apm:graph")); } catch { /* storage blocked */ }
-  d3.select("nav").insert("a", ":first-child").attr("href", "dashboard.html").text("View the sample estate");
+  $("sample").hidden = false;
   if (built && built.nodes && built.nodes.length) render(built);
   else fallback("<b>No graph has been built in this browser yet.</b><br>" +
-    "Add hosts on the <a href='builder.html'>builder page</a>, or view the <a href='dashboard.html'>sample estate</a>.");
+    "Add hosts on the <a href='builder.html'>builder page</a>, or view the <a href='dashboard.html'>sample network</a>.");
 } else {
-  d3.json("data/graph.json")
+  fetch("data/graph.json").then(r => { if (!r.ok) throw 0; return r.json(); })
     .then(data => (data && data.nodes && data.nodes.length) ? render(data) : fallback(
       "<b>data/graph.json has no hosts in it.</b><br>Run <code>python main.py</code> to rebuild it, " +
       "or add hosts on the <a href='builder.html'>builder page</a>."))
-    .catch(() => fallback(
-      "<b>Could not load data/graph.json.</b><br>This page has to be served over HTTP — browsers " +
+    .catch(e => { if (e) console.error(e); fallback(
+      "<b>Could not load data/graph.json.</b><br>This page has to be served over HTTP, since browsers " +
       "block a local file from reading another local file. Start it with:<br><br>" +
-      "<code>python main.py --serve</code>"));
+      "<code>python main.py --serve</code>"); });
 }
 
 function fallback(html) {
-  d3.select("#source-label").text("no data");
-  d3.select("#fallback").style("display", "flex")
-    .html('<div class="notice error">' + html + "</div>");
+  $("source-label").textContent = "no data";
+  $("fallback").hidden = false;
+  $("fallback").innerHTML = '<div class="notice error">' + html + "</div>";
+}
+
+// Floor order is attacker depth, not alphabet: how many hops in from the hosts
+// nothing can reach (the internet-facing ones). One floor down is one
+// segmentation boundary crossed.
+function zonesOf(data, start) {
+  const next = new Map(data.nodes.map(d => [d.id, []])), inward = new Set(data.links.map(l => l.target));
+  for (const l of data.links) next.get(l.source)?.push(l.target);
+  let seeds = data.nodes.filter(d => !inward.has(d.id)).map(d => d.id);
+  if (!seeds.length) seeds = [start ?? data.nodes[0].id];
+  const dist = new Map(seeds.map(s => [s, 0])), queue = [...seeds];
+  while (queue.length) { const c = queue.shift(); for (const n of next.get(c) || []) if (!dist.has(n)) { dist.set(n, dist.get(c) + 1); queue.push(n); } }
+  const zones = new Map();
+  for (const d of data.nodes) {
+    const name = d.zone || "unzoned", z = zones.get(name) || zones.set(name, { name, hosts: [], depth: 1e6 }).get(name);
+    z.hosts.push(d); z.depth = Math.min(z.depth, dist.get(d.id) ?? 1e6);
+  }
+  return [...zones.values()].sort((a, b) => a.depth - b.depth || (b.name === "internet") - (a.name === "internet") || a.name.localeCompare(b.name));
 }
 
 function render(data) {
-  const canvas = document.getElementById("canvas");
-  const svg = d3.select("#graph");
-  const nodeById = new Map(data.nodes.map(n => [n.id, n]));
-  const riskPath = (data.riskPath || []).filter(id => nodeById.has(id));
+  const byId = new Map(data.nodes.map(n => [n.id, n])), name = id => byId.get(id).hostname;
+  const path = (data.riskPath || []).filter(id => byId.has(id)), hasPath = path.length > 1;
+  const link = new Map(data.links.map(l => [l.source + ">" + l.target, l]));
+  const when = data.generatedAt ? new Date(data.generatedAt).toLocaleDateString() : "";
+  $("source-label").textContent = (data.sourceLabel || "unlabelled dataset") + (when ? ", " + when : "");
 
-  // ---- header + summary ---------------------------------------------------
+  $("prob").style.color = hasPath ? "" : "var(--text)";
+  $("prob").textContent = hasPath ? pct(data.riskPathProbability) : "0";
+  $("lead").textContent = hasPath
+    ? `chance an attacker gets from ${name(path[0])} to ${name(path.at(-1))} in ${path.length - 1} step${path.length > 2 ? "s" : ""}`
+    : "paths reach a crown jewel with these rules";
+  $("hops").innerHTML = hasPath ? path.map((id, i) => {
+    const l = i ? link.get(path[i - 1] + ">" + id) : null;
+    return `<button class="hop" data-id="${esc(id)}"><i></i><b>${esc(name(id))}</b><em>${l ? pct(l.p_exploit) : ""}</em><small>${l ? `${esc(l.cve)} on ${esc(l.service)}/${esc(l.port)}${l.in_kev ? ", used in real attacks" : ""}` : "Starts here"}</small></button>`;
+  }).join("") : "";
+  const chokes = (data.chokePoints || []).filter(c => c.share > 0 && byId.has(c.id));
+  $("cross").innerHTML = chokes.length ? "<h2>Fix these first</h2>" + chokes.map(c =>
+    `<button class="choke" data-id="${esc(c.id)}" title="On ${pct(c.share)} of the most likely attack paths"><span>${esc(name(c.id))}</span><span><u style="width:${c.share * 100}%"></u></span><em>${Math.round(c.share * 100)}%</em></button>`).join("") +
+    '<p style="margin:8px 0 0;color:var(--text-dim);font-size:14px">Share of the most likely attack paths that go through each host</p>' : "";
 
-  const when = data.generatedAt ? new Date(data.generatedAt).toLocaleString() : "";
-  d3.select("#source-label").text(
-    (data.sourceLabel || "unlabelled dataset") + (when ? "  ·  generated " + when : ""));
-
-  const zones = [...new Set(data.nodes.map(d => d.zone || "unzoned"))];
-  const metrics = [
-    ["hosts", data.nodes.length],
-    ["edges", data.links.length],
-    ["zones", zones.length],
-    ["on KEV", data.nodes.filter(d => d.in_kev).length],
-  ];
-  d3.select("#metrics").selectAll("div").data(metrics).join("div")
-    .attr("class", "metric")
-    .html(m => '<div class="v">' + m[1] + '</div><div class="k">' + m[0] + "</div>");
-
-  // ---- most probable chain ------------------------------------------------
-
-  const edgeBetween = new Map(data.links.map(l => [idOf(l.source) + ">" + idOf(l.target), l]));
-  const chainEl = d3.select("#chain");
-  if (riskPath.length < 2) {
-    chainEl.html('<div class="empty">No chain reaches a crown jewel under this policy.</div>');
-  } else {
-    const p = data.riskPathProbability;
-    const header = p == null ? "" :
-      '<div class="prob"><span class="n">' + (p * 100).toFixed(1) + '%</span>' +
-      '<span class="l">end-to-end success<br>= &prod; p over ' + (riskPath.length - 1) + " hops</span></div>";
-
-    chainEl.html(header + riskPath.map((id, i) => {
-      const host = nodeById.get(id);
-      const link = i > 0 ? edgeBetween.get(riskPath[i - 1] + ">" + id) : null;
-      const via = link
-        ? esc(link.cve) + " · " + esc(link.service) + "/" + esc(link.port) +
-          " · p=" + (link.p_exploit ?? 0).toFixed(3)
-        : "entry point";
-      return '<div class="hop" data-id="' + esc(id) + '">' +
-               '<div class="rail"><div class="dot"></div></div>' +
-               '<div class="body">' +
-                 '<div class="host">' + esc(host.hostname) +
-                   (link && link.in_kev ? ' <span class="badge kev">KEV</span>' : "") +
-                   (host.is_crown_jewel ? ' <span class="badge jewel">CROWN JEWEL</span>' : "") +
-                 "</div>" +
-                 '<div class="via">' + via + "</div>" +
-               "</div></div>";
-    }).join(""));
-
-    chainEl.selectAll(".hop").on("click", function () { select(this.dataset.id); });
-  }
-
-  // ---- choke points -------------------------------------------------------
-
-  const chokes = (data.chokePoints || []).filter(c => c.share > 0 && nodeById.has(c.id));
-  const chokeEl = d3.select("#chokes");
-  if (!chokes.length) {
-    chokeEl.html('<div class="empty">No host sits on a shared route — nothing to contain.</div>');
-  } else {
-    chokeEl.selectAll("div.bar-row").data(chokes).join("div")
-      .attr("class", "bar-row")
-      .attr("data-id", d => d.id)
-      .html(d =>
-        '<div class="name">' + esc(nodeById.get(d.id).hostname) + "</div>" +
-        '<div class="value">' + (d.share * 100).toFixed(0) + "%</div>" +
-        '<div class="track"><div class="fill" style="width:' + (d.share * 100).toFixed(1) + '%"></div></div>')
-      .on("click", (ev, d) => select(d.id));
-  }
-
-  // ---- zone lanes ---------------------------------------------------------
-
-  // Lane order is attacker depth, not alphabet: BFS from the hosts nothing can
-  // reach (the internet-facing ones), so the left-to-right axis reads as "how
-  // many segmentation boundaries in". That makes the policy visible; otherwise
-  // it stays buried in a JSON file nobody opens.
-  const laneOrder = (() => {
-    const adj = new Map(data.nodes.map(d => [d.id, []]));
-    const indeg = new Map(data.nodes.map(d => [d.id, 0]));
-    for (const l of data.links) {
-      const s = idOf(l.source), t = idOf(l.target);
-      if (adj.has(s)) adj.get(s).push(t);
-      indeg.set(t, (indeg.get(t) || 0) + 1);
-    }
-    let seeds = data.nodes.filter(d => !indeg.get(d.id)).map(d => d.id);
-    if (!seeds.length) seeds = [riskPath[0] ?? data.nodes[0].id];
-
-    const dist = new Map(seeds.map(s => [s, 0]));
-    const queue = [...seeds];
-    while (queue.length) {
-      const cur = queue.shift();
-      for (const nb of adj.get(cur) || []) {
-        if (!dist.has(nb)) { dist.set(nb, dist.get(cur) + 1); queue.push(nb); }
-      }
-    }
-    const depth = new Map();
-    for (const d of data.nodes) {
-      const z = d.zone || "unzoned";
-      const v = dist.has(d.id) ? dist.get(d.id) : 1e6;
-      if (!depth.has(z) || v < depth.get(z)) depth.set(z, v);
-    }
-    return [...depth.keys()].sort((a, b) => depth.get(a) - depth.get(b) || a.localeCompare(b));
-  })();
-
-  const laneIndex = new Map(laneOrder.map((z, i) => [z, i]));
-  const zoneOf = d => d.zone || "unzoned";
-
-  const LANE_W = Math.max(300, Math.min(400, 1180 / laneOrder.length));
-  const PAD = 34;                                    // keeps circles off the lane edge
-  const laneX = z => (laneIndex.get(z) + 0.5) * LANE_W;
-
-  // Give every host a fixed vertical slot in its lane, so each zone reads as a
-  // centred, evenly spaced column instead of a force-scattered cloud — a lane
-  // with one host (the internet) centres it, rather than letting it drift. The
-  // most exploitable hosts sit highest. The forces below pull to these slots.
-  const SLOT = 176;
-  const laneNodes = new Map(laneOrder.map(z => [z, []]));
-  for (const d of data.nodes) (laneNodes.get(zoneOf(d)) || laneNodes.get(laneOrder[0])).push(d);
-  const maxLane = Math.max(1, ...laneOrder.map(z => laneNodes.get(z).length));
-  const H = Math.max(520, SLOT * maxLane + 160);
-  const slotY = new Map();
-  for (const arr of laneNodes.values()) {
-    arr.sort((a, b) => (b.max_p_exploit ?? 0) - (a.max_p_exploit ?? 0) || a.id.localeCompare(b.id));
-    arr.forEach((d, i) => slotY.set(d.id, H / 2 + (i - (arr.length - 1) / 2) * SLOT));
-  }
-
-  // ---- scene graph --------------------------------------------------------
-
-  const defs = svg.append("defs");
-  [["arrow", "#59608c"], ["arrow-kev", "#8a5a6e"], ["arrow-risk", "#ff5d5d"], ["arrow-lit", "#aab2e0"]].forEach(m => {
-    defs.append("marker")
-      .attr("id", m[0]).attr("viewBox", "0 -5 10 10")
-      .attr("refX", 9).attr("refY", 0)
-      .attr("markerWidth", 4).attr("markerHeight", 4).attr("orient", "auto")
-      // Base-mesh arrowheads render at full opacity even when their faint lines
-      // recede, so quiet them too; the risk chain and a hovered node's own
-      // links (lit) keep a solid head.
-      .append("path").attr("d", "M0,-5L10,0L0,5").attr("fill", m[1])
-      .attr("fill-opacity", (m[0] === "arrow-risk" || m[0] === "arrow-lit") ? 1 : 0.4);
-  });
-
-  const root = svg.append("g");
-  const laneLayer = root.append("g");
-  const edgeLayer = root.append("g");
-  const riskLayer = root.append("g");
-  const nodeLayer = root.append("g");
-
-  const lanes = laneLayer.selectAll("g").data(laneOrder).join("g").attr("class", "lane");
-  lanes.append("rect").attr("rx", 14)
-    .attr("x", z => laneIndex.get(z) * LANE_W + 8).attr("width", LANE_W - 16);
-  lanes.append("text").attr("x", z => laneX(z)).text(z => z);
-
-  // Edges the red chain already draws are skipped in either direction, so a
-  // bidirectional pair does not render a grey line alongside the red one.
-  const riskKeys = new Set();
-  for (let i = 0; i < riskPath.length - 1; i++) {
-    riskKeys.add(riskPath[i] + ">" + riskPath[i + 1]);
-    riskKeys.add(riskPath[i + 1] + ">" + riskPath[i]);
-  }
-
-  const edges = edgeLayer.selectAll("path")
-    .data(data.links.filter(l => !riskKeys.has(idOf(l.source) + ">" + idOf(l.target))))
-    .join("path")
-    .attr("class", d => d.in_kev ? "edge kev" : "edge")
-    .attr("marker-end", d => d.in_kev ? "url(#arrow-kev)" : "url(#arrow)")
-    .on("mouseover", (ev, d) => showTip(
-      '<div class="t-title">' + esc(nodeById.get(idOf(d.source)).hostname) + " &rarr; " +
-        esc(nodeById.get(idOf(d.target)).hostname) + "</div>" +
-      '<div class="t-sub">' + esc(d.service) + "/" + esc(d.port) + " · " + esc(d.cve) +
-        (d.in_kev ? ' <span class="badge kev">KEV</span>' : "") + "</div>" +
-      "<ul><li>P(exploit) <b>" + (d.p_exploit ?? 0).toFixed(3) + "</b> " +
-        '<span class="t-sub">(' + esc(d.p_source || "n/a") + ")</span></li>" +
-      "<li>edge cost &minus;log p = <b>" + esc(d.weight) + "</b></li></ul>", ev))
-    .on("mousemove", moveTip).on("mouseout", hideTip);
-
-  const riskSegs = riskLayer.selectAll("path")
-    .data(riskPath.slice(1).map((id, i) => ({
-      source: nodeById.get(riskPath[i]), target: nodeById.get(id),
-    })))
-    .join("path").attr("class", "risk-edge flow").attr("marker-end", "url(#arrow-risk)");
-
-  const nodes = nodeLayer.selectAll("g").data(data.nodes).join("g")
-    .attr("class", "node")
-    .call(d3.drag()
-      .on("start", (ev, d) => { if (!ev.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
-      .on("drag", (ev, d) => { d.fx = clampX(ev.x, d); d.fy = ev.y; })
-      .on("end", (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }))
-    .on("click", (ev, d) => { ev.stopPropagation(); select(d.id === selectedId ? null : d.id); })
-    .on("mouseover", (ev, d) => { hover(d.id); showTip(nodeTip(d), ev); })
-    .on("mousemove", moveTip)
-    .on("mouseout", () => { hover(null); hideTip(); });
-
-  nodes.filter(d => d.is_crown_jewel).append("circle")
-    .attr("r", d => radius(d) + 5).attr("fill", "none")
-    .attr("stroke", "#ffd166").attr("stroke-width", 1.6).attr("stroke-opacity", 0.85);
-
-  nodes.append("circle").attr("class", "body")
-    .attr("r", radius)
-    .attr("fill", d => riskScale(d.max_p_exploit ?? 0))
-    .attr("stroke", d => d.in_kev ? "#ff5d5d" : "rgba(0,0,0,0.45)")
-    .attr("stroke-width", d => d.in_kev ? 2.2 : 1);
-
-  const labels = nodes.append("text")
-    .attr("y", d => radius(d) + 15)
-    .text(d => d.hostname.length > 22 ? d.hostname.slice(0, 21) + "…" : d.hostname);
-
-  function nodeTip(d) {
-    const vulns = (d.vulns || []).map(v =>
-      '<li><span class="mono">' + esc(v.cve) + "</span> — CVSS " + esc(v.cvss) +
-      ", p=" + (v.p_exploit ?? 0).toFixed(3) +
-      (v.in_kev ? ' <span class="badge kev">KEV</span>' : "") + "<br>" +
-      '<span class="t-sub">' + esc(v.service) + "/" + esc(v.port) + "</span></li>").join("");
-    return '<div class="t-title">' + esc(d.hostname) +
-             (d.in_kev ? ' <span class="badge kev">KEV</span>' : "") +
-             (d.is_crown_jewel ? ' <span class="badge jewel">CROWN JEWEL</span>' : "") + "</div>" +
-           '<div class="t-sub mono">' + esc(d.id) + " · " + esc(zoneOf(d)) + "</div>" +
-           "<ul><li>P(exploit) <b>" + (d.max_p_exploit ?? 0).toFixed(3) + "</b>" +
-             " &nbsp;·&nbsp; max CVSS " + esc(d.max_cvss) + "</li>" + vulns + "</ul>";
-  }
-
-  // ---- simulation ---------------------------------------------------------
-
-  // x is clamped to the host's zone lane rather than merely nudged, so the
-  // left-to-right reading ("one lane right = one boundary crossed") always
-  // holds. A stray node drifting into the neighbouring lane would make the
-  // whole layout lie about the policy.
-  function clampX(x, d) {
-    const c = laneX(zoneOf(d));
-    const half = Math.max(10, LANE_W / 2 - PAD - radius(d));
-    return Math.max(c - half, Math.min(c + half, x));
-  }
-
-  const sim = d3.forceSimulation(data.nodes)
-    // Link pull is weak: the slot forces below decide where a node sits, and a
-    // strong link force would drag hosts off their lane column toward whatever
-    // they connect to.
-    .force("link", d3.forceLink(data.links).id(d => d.id).distance(110).strength(0.04))
-    .force("charge", d3.forceManyBody().strength(-160))
-    // The collision radius has to clear the label under the circle, not just the
-    // circle, or hostnames in a crowded lane overlap each other.
-    .force("collide", d3.forceCollide(d => radius(d) + 26))
-    // Pull hard to the lane centre (x) and to the assigned slot (y), so each
-    // zone is a tidy centred column.
-    .force("x", d3.forceX(d => laneX(zoneOf(d))).strength(0.9))
-    .force("y", d3.forceY(d => slotY.get(d.id)).strength(0.55))
-    .on("tick", tick);
-
-  function arc(s, t) {
-    const dx = t.x - s.x, dy = t.y - s.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const x1 = s.x + dx / dist * (radius(s) + 2), y1 = s.y + dy / dist * (radius(s) + 2);
-    const x2 = t.x - dx / dist * (radius(t) + 6), y2 = t.y - dy / dist * (radius(t) + 6);
-    // A gentle arc, so the two directions of a bidirectional pair stay visible
-    // as two lines instead of overprinting each other.
-    return "M" + x1 + "," + y1 + "A" + dist * 1.9 + "," + dist * 1.9 + " 0 0,1 " + x2 + "," + y2;
-  }
-
-  function tick() {
-    for (const d of data.nodes) d.x = clampX(d.x, d);
-    edges.attr("d", d => arc(d.source, d.target));
-    riskSegs.attr("d", d => arc(d.source, d.target));
-    nodes.attr("transform", d => "translate(" + d.x + "," + d.y + ")");
-
-    const ys = data.nodes.map(d => d.y);
-    const top = Math.min(...ys) - 56, bottom = Math.max(...ys) + 44;
-    lanes.select("rect").attr("y", top - 12).attr("height", bottom - top + 12);
-    lanes.select("text").attr("y", top + 4);
-  }
-
-  // ---- zoom, fit, resize --------------------------------------------------
-
-  const zoom = d3.zoom().scaleExtent([0.2, 4]).on("zoom", ev => root.attr("transform", ev.transform));
-  svg.call(zoom)
-    .on("click", () => select(null))
-    .on("mousedown.cursor", () => svg.classed("is-panning", true))
-    .on("mouseup.cursor", () => svg.classed("is-panning", false));
-
-  // Measured from what is actually on screen rather than from the lane maths:
-  // labels overhang their nodes by an amount that depends on the hostname, so a
-  // bounds calculation from node positions alone clips the outermost lane.
-  // getBBox() reports the group's contents before its own zoom transform, which
-  // is exactly the layout-space box needed here.
-  let fitRetries = 0;
-
-  function fit() {
-    const box = canvas.getBoundingClientRect();
-    const w = canvas.clientWidth || box.width;
-    const h = canvas.clientHeight || box.height;
-    const b = data.nodes.length ? root.node().getBBox() : null;
-
-    // A background or freshly-opened tab can report a zero-height canvas for
-    // several hundred milliseconds. Bailing out silently there left the graph
-    // parked at identity zoom with the rightmost zone off-screen, so retry
-    // instead of giving up on the one measurement that happened to be early.
-    if (!w || !h || !b || !b.width || !b.height) {
-      if (fitRetries++ < 25) setTimeout(fit, 200);
-      return;
-    }
-    fitRetries = 0;
-
-    // Applied instantly rather than as a transition: a tweened fit depends on
-    // requestAnimationFrame, and a tab that is throttled or not being composited
-    // never advances it — which leaves the graph parked at identity zoom with
-    // the rightmost zone off-screen. Snapping is also the right feel for a fit.
-    const k = Math.min(w / (b.width + 80), h / (b.height + 80), 2.8);
-    svg.call(zoom.transform, d3.zoomIdentity
-      .translate(w / 2, h / 2).scale(k)
-      .translate(-(b.x + b.width / 2), -(b.y + b.height / 2)));
-  }
-
-  let fitTimer = null;
-  const fitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 120); };
-
-  sim.on("end", fit);
-  setTimeout(fit, 700);   // the simulation can run long; do not make the user wait to see anything
-  new ResizeObserver(fitSoon).observe(canvas);
-  d3.select("#fit").on("click", fit);
-
-  // ---- focus: hover, selection, search, chain-only ------------------------
-
-  const neighbours = new Map(data.nodes.map(d => [d.id, new Set([d.id])]));
-  for (const l of data.links) {
-    const s = idOf(l.source), t = idOf(l.target);
-    if (neighbours.has(s)) neighbours.get(s).add(t);
-    if (neighbours.has(t)) neighbours.get(t).add(s);
-  }
-
-  let hoveredId = null, selectedId = null, query = "", chainOnly = false, showLinks = false;
-  const chainSet = new Set(riskPath);
-
-  // The filters that do not depend on what is hovered (used for both nodes and
-  // the endpoints of an edge).
-  function passesFilters(id) {
-    if (chainOnly && !chainSet.has(id)) return false;
-    const host = nodeById.get(id);
-    if (query && !(host.hostname.toLowerCase().includes(query) || id.toLowerCase().includes(query))) {
-      return false;
-    }
-    return true;
-  }
-
-  function visible(id) {
-    if (!passesFilters(id)) return false;
-    const focus = hoveredId || selectedId;
-    if (focus && !neighbours.get(focus).has(id)) return false;
-    return true;
-  }
-
-  function applyFocus() {
-    nodes.classed("faded", d => !visible(d.id));
-
-    // 51 links among 11 hosts is a hairball if drawn all at once, so at rest the
-    // mesh is hidden and only the red chain shows. A host's own links appear,
-    // lit, when you hover or select it — you read a few arrows at a time — and
-    // the "All links" toggle brings the whole faint mesh back for those who want
-    // the full topology.
-    const focus = hoveredId || selectedId;
-    edges.each(function (d) {
-      const s = idOf(d.source), t = idOf(d.target);
-      const lit = !!focus && (s === focus || t === focus);
-      const shown = (showLinks || lit) && passesFilters(s) && passesFilters(t);
-      d3.select(this)
-        .style("display", shown ? null : "none")
-        .classed("lit", lit && shown)
-        .attr("marker-end", lit && shown ? "url(#arrow-lit)"
-                          : d.in_kev ? "url(#arrow-kev)" : "url(#arrow)");
+  // ---- the map
+  const zones = zonesOf(data, path[0]), tags = {};
+  const tag = (key, text, cls) => { const e = document.createElement("div"); e.textContent = text; e.className = cls; $("tags").append(e); tags[key] = e; };
+  for (const z of zones) tag("zone:" + z.name, z.name.toLowerCase() === "dmz" ? "DMZ" : z.name, "zone");
+  for (const n of data.nodes) tag(n.id, n.hostname.length > 22 ? n.hostname.slice(0, 21) + "…" : n.hostname, path.includes(n.id) ? "hot" : "");
+  $("map").setAttribute("aria-label", hasPath ? "Most likely attack: " + path.map(name).join(" to ") : "No path reaches a crown jewel");
+  let hover = null, picked = null, query = "", every = false, map = null;
+  try {
+    map = Floors.floors($("map"), zones, data.links, path, {
+      hover: id => { hover = id; look(); }, pick: select,
+      step: n => document.querySelectorAll(".hop").forEach((e, i) => e.classList.toggle("hit", i <= n)),
+      place: put => { for (const k in put) tags[k].style.transform = `translate(${put[k][0].toFixed(1)}px,${put[k][1].toFixed(1)}px) translate(${k.startsWith("zone:") ? "-100%,-50%" : "-50%,0"})`; },
     });
+  } catch (e) { console.error(e); $("tags").innerHTML = ""; fallback("This browser can't draw the 3D map. The path and hosts to fix still work."); $("source-label").textContent = data.sourceLabel || ""; }
 
-    riskSegs.classed("faded", d => !visible(d.source.id) || !visible(d.target.id));
-    d3.selectAll(".bar-row").classed("is-active", function () {
-      return this.dataset.id === selectedId;
-    });
+  function look() {
+    const focus = hover || picked, near = new Set([focus]);
+    if (focus) for (const l of data.links) { if (l.source === focus) near.add(l.target); if (l.target === focus) near.add(l.source); }
+    const dim = new Set(data.nodes.filter(n => (query && !(n.hostname + " " + n.id).toLowerCase().includes(query)) || (focus && !near.has(n.id))).map(n => n.id));
+    for (const n of data.nodes) tags[n.id]?.classList.toggle("faded", dim.has(n.id));
+    map?.look(dim, picked, every || focus ? data.links.filter(l => every || l.source === focus || l.target === focus).map(l => [l.source, l.target]) : []);
   }
-  const hover = id => { hoveredId = id; applyFocus(); };
-
   function select(id) {
-    selectedId = id;
-    applyFocus();
-    const card = d3.select("#detail-card");
-    if (!id) { card.style("display", "none"); return; }
-
-    const d = nodeById.get(id);
-    const outs = data.links.filter(l => idOf(l.source) === id).length;
-    const ins = data.links.filter(l => idOf(l.target) === id).length;
-    const vulns = (d.vulns || []).length
-      ? d.vulns.map(v =>
-          '<div class="vuln"><span><span class="cve">' + esc(v.cve) + "</span> " +
-          '<span style="color:var(--text-faint)">' + esc(v.service) + "/" + esc(v.port) + "</span>" +
-          (v.in_kev ? ' <span class="badge kev">KEV</span>' : "") + "</span>" +
-          '<span class="p">CVSS ' + esc(v.cvss) + " · p=" + (v.p_exploit ?? 0).toFixed(3) +
-          "</span></div>").join("")
-      : '<div class="empty">No CVEs recorded on this host.</div>';
-
-    card.style("display", "block");
-    d3.select("#detail").html(
-      '<div style="font-size:16px;font-weight:600;margin-bottom:2px">' + esc(d.hostname) + "</div>" +
-      '<div class="mono" style="color:var(--text-faint);font-size:12px;margin-bottom:9px">' + esc(d.id) + "</div>" +
-      '<div style="margin-bottom:10px">' +
-        '<span class="badge zone">' + esc(zoneOf(d)) + "</span> " +
-        (d.in_kev ? '<span class="badge kev">KEV</span> ' : "") +
-        (d.is_crown_jewel ? '<span class="badge jewel">CROWN JEWEL</span>' : "") +
-      "</div>" +
-      '<div class="metrics">' +
-        '<div class="metric"><div class="v">' + (d.max_p_exploit ?? 0).toFixed(2) + '</div><div class="k">P(exploit)</div></div>' +
-        '<div class="metric"><div class="v">' + esc(d.max_cvss) + '</div><div class="k">max CVSS</div></div>' +
-        '<div class="metric"><div class="v">' + ins + '</div><div class="k">ways in</div></div>' +
-        '<div class="metric"><div class="v">' + outs + '</div><div class="k">ways onward</div></div>' +
-      "</div>" +
-      '<div style="margin-top:11px">' + vulns + "</div>");
+    picked = id === picked ? null : id; look();
+    $("detail").hidden = !picked; if (!picked) return;
+    const d = byId.get(picked), ways = k => data.links.filter(l => l[k] === picked).length;
+    $("detail").innerHTML = `<button class="x" aria-label="Close">&times;</button><h3>${esc(d.hostname)}</h3><p>${esc(d.id)}, ${ways("target")} way${ways("target") === 1 ? "" : "s"} in, ${ways("source")} way${ways("source") === 1 ? "" : "s"} out</p><ul>` +
+      ((d.vulns || []).map(v => `<li><b>${esc(v.cve)}</b><b>${pct(v.p_exploit)}</b><small>${esc(v.service)}/${esc(v.port)}, CVSS ${esc(v.cvss)}${v.in_kev ? ", used in real attacks" : ""}</small></li>`).join("") || "<li>No known CVEs</li>") + "</ul>";
+    $("detail").querySelector(".x").onclick = () => select(null);
   }
-
-  d3.select("#search").on("input", function () {
-    query = this.value.trim().toLowerCase();
-    applyFocus();
-  });
-  d3.select("#toggle-focus").on("click", function () {
-    chainOnly = !chainOnly;
-    d3.select(this).classed("is-on", chainOnly);
-    applyFocus();
-  });
-  d3.select("#toggle-links").on("click", function () {
-    showLinks = !showLinks;
-    d3.select(this).classed("is-on", showLinks);
-    applyFocus();
-  });
-  d3.select("#toggle-labels").on("click", function () {
-    const on = !d3.select(this).classed("is-on");
-    d3.select(this).classed("is-on", on);
-    labels.style("display", on ? null : "none");
-  });
-  d3.select("body").on("keydown", ev => {
-    if (ev.key === "Escape") {
-      select(null);
-      d3.select("#search").property("value", "");
-      query = "";
-      applyFocus();
-    }
-  });
-
-  applyFocus();
+  document.querySelectorAll("[data-id]").forEach(e => e.onclick = () => select(e.dataset.id));
+  $("search").oninput = e => { query = e.target.value.trim().toLowerCase(); look(); };
+  $("links").onclick = e => { every = !every; e.target.setAttribute("aria-pressed", every); e.target.classList.toggle("is-on", every); look(); };
+  $("home").onclick = () => map?.home();
+  $("play").onclick = () => map?.play(); $("play").hidden = !hasPath;
+  addEventListener("keydown", e => { if (e.key === "Escape") { $("search").value = query = ""; if (picked) select(null); else look(); } });
+  const ro = new ResizeObserver(() => map?.size($("stage").clientWidth, $("stage").clientHeight)); ro.observe($("stage"));
+  look();
+  const go = new URLSearchParams(location.search).has("still"); if (go) map?.done(); else map?.play();
 }
 </script>
 </body>

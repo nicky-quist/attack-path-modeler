@@ -6,7 +6,7 @@ Exploitability comes from **EPSS** and **CISA KEV** rather than CVSS alone, edge
 
 **[→ Open the live dashboard](https://nicky-quist.github.io/attack-path-modeler/)**
 
-![Live dashboard: zone lanes, the most probable chain from the internet to the domain controller, and choke points](attack_path_dashboard.png)
+![Live dashboard: network zones as stacked floors, the most probable chain from the internet to the domain controller, and choke points](attack_path_dashboard.png)
 
 The hosted copy runs the real analysis output for the sample estate: zone lanes, the
 ranked chain, the choke points, every host's CVEs. It is the committed
@@ -31,7 +31,7 @@ builds through the Python server instead.
 - **Probabilistic path ranking** — Dijkstra over `-log(p)` weights returns the *most probable* attack chain, with its end-to-end success probability
 - **Choke-point analysis** — hosts ranked by the share of top attack chains that traverse them
 - **Edge-risk GNN** — a 3-layer GCN predicting whether an edge lies on an optimal route to a crown jewel, benchmarked against three baselines
-- **Two complementary views** — an interactive D3 dashboard for topology, and a static risk report answering what a node-link drawing cannot: does severity predict exploitation, how do the chains rank, which host do you contain
+- **Two complementary views** — an interactive 3D dashboard for topology, and a static risk report answering what a node-link drawing cannot: does severity predict exploitation, how do the chains rank, which host do you contain
 
 ---
 
@@ -210,7 +210,7 @@ pip install -r requirements.txt
 
 ```bash
 python main.py                    # Nessus scan, live EPSS + KEV, risk report window
-python main.py --serve            # also open the interactive D3 dashboard in a browser
+python main.py --serve            # also open the interactive dashboard in a browser
 python main.py --offline          # no network; CVSS-derived estimates
 python main.py --save-plot        # write the report to attack_path_report.png
 python main.py --graph-plot       # the static node-link diagram instead of the report
@@ -228,24 +228,16 @@ duplicating the dashboard in a window you cannot interact with is not a second v
 
 ### The dashboard draws the segmentation policy
 
-Hosts are laid out in **lanes, one per zone, ordered by attacker depth** — a breadth-first
-walk from the internet-facing hosts, so one lane to the right is one segmentation boundary
-crossed. Node x is clamped to its lane rather than nudged toward it: a node drifting into
-the neighbouring lane would make the whole layout lie about the policy.
+Each zone is a **floor, stacked by attacker depth**: a breadth-first walk from the
+internet-facing hosts, so one floor down is one segmentation boundary crossed. The red path
+drops through the floors to the crown jewel, with a ring where it breaks through each one.
 
-That turns the left-to-right axis into the thing the JSON policy file asserts but never
-shows. The rest follows from it — the red chain visibly crosses two boundaries to reach
-the crown jewel, and the hosts every route funnels through are the ones the choke-point
-panel names.
+Height is `P(exploit)`, never CVSS, so the dashboard can't quietly contradict the claim the
+project rests on. Red is only ever the most likely path, and gold marks the crown jewel.
+Picking a host shows its own links and its CVEs. Drag to turn the map.
 
-Colour and size are `P(exploit)`, never CVSS, so the dashboard cannot quietly contradict
-the claim the project rests on. A red ring means the host carries a CVE on the CISA KEV
-list; an amber halo means it is a crown jewel. Selecting a host dims everything outside
-its neighbourhood and opens a panel with its CVEs, its ways in, and its ways onward.
-
-Both browser views share one stylesheet (`assets/app.css`), and `src/report.py` draws with
-the same tokens, so the report and the two pages are one tool rather than three dark themes
-that happen to share a hue.
+Both browser views share one stylesheet (`assets/app.css`). The 3D map is `assets/scene.js`,
+bundled with three.js into `assets/scene.min.js` (the build command is at the top of the file).
 
 ```bash
 python main_from_cves.py                  # uses data/known_hosts.json
@@ -291,7 +283,7 @@ attack-path-modeler/
 │   ├── report.py           # severity-vs-likelihood, chain ranking, choke points
 │   ├── synthetic.py        # segmented synthetic estate
 │   ├── metrics.py          # precision / recall / F1
-│   ├── export.py           # JSON for the D3 dashboard
+│   ├── export.py           # JSON for the dashboard
 │   └── serve.py            # local server; POST /api/generate for builder.html
 ├── experiments/
 │   ├── benchmark.py          # reproduces the published 5-network table
@@ -303,17 +295,18 @@ attack-path-modeler/
 │   ├── segmentation.json
 │   └── known_hosts*.json
 ├── assets/
-│   ├── app.css               # design tokens shared by both pages and report.py
+│   ├── app.css               # design tokens shared by both pages
+│   ├── scene.js              # the 3D map (scene.min.js is the bundled copy)
 │   └── pipeline.js           # the build pipeline in the browser, for the hosted builder
 ├── main.py
 ├── main_from_cves.py
 ├── index.html                # GitHub Pages entry point -> dashboard
-├── dashboard.html            # zone-lane attack graph, chain, choke points
+├── dashboard.html            # stacked-zone attack graph, chain, choke points
 └── builder.html              # build a graph from typed CVE IDs
 ```
 
 The two pages are plain static files, which is what lets GitHub Pages serve them
-unchanged from the repo root — no build step, no bundler, and the same files the local
+unchanged from the repo root — no build step on deploy, and the same files the local
 server serves. The dashboard reads `data/graph.json`, or with `?data=browser` the graph
 the builder last made in this browser.
 
