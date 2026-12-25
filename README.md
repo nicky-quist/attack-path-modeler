@@ -219,24 +219,26 @@ python main.py --skip-gnn         # skip model training
 ```
 
 **The two views do different jobs.** The dashboard shows the attack itself, step by step, and
-lets you open any machine to see its CVEs and what can reach it.
+lets you fix machines to see if that stops it.
 The static report answers what a node-link drawing is bad at: whether severity
 predicts exploitation, how the chains rank against each other, and which host to
 contain. `--graph-plot` still renders the node-link diagram if you want a static
 topology picture without starting a server, but it is not the default, because
 duplicating the dashboard in a window you cannot interact with is not a second view.
 
-### The dashboard reads top to bottom
+### Try to stop the attack
 
-The headline is the chance the most likely attack works. Under it is that attack, one step after
-another, with the CVE used at each step and the chance it works. Then what to fix first (the share
-of likely attacks that go through each machine), and every machine grouped by zone. Zones run in
-**attacker depth**: a breadth-first walk from the internet-facing hosts, so one zone over is one
-segmentation boundary crossed.
+The dashboard draws one thing: the most likely route in, with the chance it works. Click a machine
+to fix it and the page finds the attacker's next best route and updates the chance. It uses the
+same rule as `src/analysis.py` (multiply the chance of each step, take the best route).
 
-Every percentage on a machine is `P(exploit)`, never CVSS, so the dashboard can't quietly
-contradict the claim the project rests on. Red is only ever the most likely attack. Picking a
-machine shows its CVEs, what can attack it and what it can be used to attack.
+In the sample network no single fix helps, because the attacker goes around it. It takes three to
+get from 99.7% to under 5%, and four to stop it. "Show me how to stop it" finds the smallest set
+of machines that blocks every route (a minimum vertex cut) and plays it back.
+
+Zones run in **attacker depth**: a breadth-first walk from the internet-facing hosts, so one zone
+over is one segmentation boundary crossed. Every percentage on a machine is `P(exploit)`, never
+CVSS, so the dashboard can't quietly contradict the claim the project rests on.
 
 Both browser views share one stylesheet (`assets/app.css`), with no libraries and no build step.
 

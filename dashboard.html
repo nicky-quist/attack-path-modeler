@@ -10,30 +10,31 @@
   html, body { font-size: 17px; height: auto; }
   header, .page { max-width: 1320px; margin: auto; padding: 0 40px; }
   header { display: flex; align-items: baseline; gap: 24px; padding-top: 20px; } header h1 { font-size: 18px; font-weight: 700; margin: 0; } header span { color: var(--text-dim); font-size: 15px; margin-right: auto; } header a { color: var(--text); font-weight: 600; }
-  #lead { font-size: clamp(28px, 3vw, 42px); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; margin: 34px 0 26px; text-wrap: balance; } #lead b { color: #ff4b5c; font-weight: 750; }
+  .top { display: flex; align-items: center; gap: 26px; margin: 26px 0 22px; }
+  #prob { font-size: clamp(76px, 9.5vw, 138px); line-height: .9; font-weight: 800; font-stretch: 84%; letter-spacing: -.04em; color: #ff3d52; font-variant-numeric: tabular-nums; transition: color .4s; white-space: nowrap; } #prob.mid { color: #ffb224; } #prob.safe { color: #16d69b; }
+  #lead { font-size: clamp(22px, 2.1vw, 30px); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 0; max-width: 17em; } #lead span { display: inline-block; } #say { margin: 6px 0 0; font-size: 18px; color: var(--text-dim); max-width: 34em; min-height: 1.5em; } #say b { color: #fff; font-weight: 650; }
+  .acts { margin-left: auto; display: flex; flex-direction: column; gap: 9px; flex: none; } .acts button { padding: 11px 20px; border-radius: 8px; font-weight: 650; text-align: center; background: var(--surface-2); border: 1px solid #47527e; cursor: pointer; } .acts button:hover { background: var(--surface-3); } #show { background: #16d69b; border-color: #16d69b; color: #03251a; } #show:hover { background: #4be8b8; }
   button { min-height: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-  /* the attack, one step after another in a straight line */
-  #chain { display: flex; align-items: stretch; overflow-x: auto; }
-  .stop { flex: 1 1 0; min-width: 200px; border-radius: 12px; border: 2px solid var(--risk); background: #2a1020; padding: 18px 20px; line-height: 1.35; } .stop:hover { background: #3a1429; }
-  .stop small { display: block; font-size: 15px; color: #f1c3cc; } .stop b { display: block; font-size: 23px; line-height: 1.2; font-weight: 700; margin: 2px 0 8px; overflow-wrap: anywhere; }
-  .stop.goal { background: var(--risk); } .stop.goal, .stop.goal small { color: #1c0308; } .stop.goal:hover { background: #ff5266; }
-  .hop { flex: 0 0 128px; display: flex; flex-direction: column; justify-content: center; text-align: center; font-weight: 700; font-size: 19px; line-height: 1.2; } .hop small { font-weight: 450; font-size: 14px; color: var(--text-dim); }
-  .hop i { display: block; height: 3px; margin: 7px 12px 7px 8px; background: var(--risk); position: relative; } .hop i::after { content: ""; position: absolute; right: -4px; top: -6.5px; border: 8px solid transparent; border-left: 12px solid var(--risk); border-right: 0; }
+  #map { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(196px, 268px); justify-content: space-between; align-items: center; gap: 60px; overflow-x: auto; background: #101527; border-radius: 16px; padding: 20px 28px 26px; }
+  @media (min-width: 861px) { #map:has(.zone:nth-of-type(5)) { gap: 34px; padding: 20px 20px 26px; } }
+  #map svg.wire { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; } .wire path { fill: none; stroke: #ff3d52; stroke-linecap: round; } .wire .glow { stroke-width: 15; opacity: .2; } .wire .core { stroke-width: 4.5; } .wire .tip { fill: #ff3d52; stroke: none; }
+  .zone { align-self: center; } .zone h3 { font-size: 16px; padding: 0 0 8px; }
+  .box { position: relative; z-index: 1; display: flex; margin-bottom: 10px; border-radius: 10px; background: #1d2542; border: 2px solid #35406b; transition: background .35s, border-color .35s; } .box:last-child { margin: 0; }
+  .box .main { flex: 1; min-width: 0; display: grid; grid-template-columns: 26px 1fr; gap: 0 11px; align-items: center; padding: 9px 4px 9px 13px; cursor: pointer; } .box .main:disabled { cursor: default; } .box svg { width: 26px; height: 26px; grid-row: 1 / 3; fill: none; stroke: #7fb2ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .box b { font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; } .box small { font-size: 14px; line-height: 1.25; color: var(--text-dim); } .box .info { flex: none; width: 34px; text-align: center; color: var(--text-dim); font-weight: 700; cursor: pointer; border-radius: 8px; } .box .info:hover { color: #fff; background: #ffffff1f; }
+  .box:hover { border-color: #7fb2ff; } .box.on { background: #d91f38; border-color: #ff5a6c; } .box.on svg { stroke: #fff; } .box.on small, .box.on .info { color: #ffe0e4; } .box.goal { border-color: #ffc42e; } .box.goal svg { stroke: #ffc42e; } .box.fixed { background: #0c3a30; border-color: #16d69b; } .box.fixed svg { stroke: #16d69b; } .box.fixed small { color: #8ff0cf; }
+  @media (prefers-reduced-motion: no-preference) { .wire .glow, .wire .core { stroke-dasharray: 1; animation: draw .55s cubic-bezier(.4, 0, .3, 1) backwards; } @keyframes draw { from { stroke-dashoffset: 1; } } .wire .tip { animation: pop .15s backwards; } @keyframes pop { from { opacity: 0; } } }
 
-  .long .stop { min-width: 140px; padding: 14px; } .long .stop b { font-size: 18px; } .long .hop { flex-basis: 76px; font-size: 16px; }
-
-  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 0 56px; margin: 44px 0 50px; align-items: start; }
-  #fix[hidden] + section { grid-column: 1 / -1; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 56px; margin: 36px 0 50px; align-items: start; }
+  
   h2 { font-size: 22px; font-weight: 700; margin: 0; } h2 + p { color: var(--text-dim); margin: 2px 0 12px; font-size: 16px; }
-  .choke { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 0 6px; width: 100%; padding: 9px 0 11px; border-top: 1px solid var(--line); border-radius: 0; } .choke:hover b, .host:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  #steps { list-style: none; margin: 12px 0 0; padding: 0; counter-reset: s; } #steps li { counter-increment: s; position: relative; padding: 11px 0 13px 46px; border-top: 1px solid var(--line); } #steps li::before { content: counter(s); position: absolute; left: 0; top: 13px; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: #d91f38; font-weight: 700; } #steps b { font-weight: 650; } #steps small { display: block; font-size: 16px; color: var(--text-dim); }
+  .choke { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 0 6px; width: 100%; padding: 9px 0 11px; border-top: 1px solid var(--line); border-radius: 0; } .choke:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .choke b { font-weight: 650; } .choke em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; } .choke > span:first-child { color: var(--text-dim); } .choke u { grid-column: 2 / 4; height: 9px; border-radius: 5px; background: var(--surface-3); margin-top: 5px; } .choke u::before { content: ""; display: block; height: 100%; width: var(--w); border-radius: 5px; background: var(--info); }
 
-  .head { display: flex; gap: 20px; align-items: start; } .head > div { flex: 1; } #search { width: 170px; background: var(--surface); }
-  #zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px 28px; } h3 { font-size: 16px; font-weight: 600; color: var(--text-dim); margin: 0; padding-bottom: 6px; overflow-wrap: anywhere; }
-  .host { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 0; border-top: 1px solid var(--line); border-radius: 0; } .host b { font-weight: 550; overflow-wrap: anywhere; } .host em { font-style: normal; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-  .host.hot b { color: #ff6675; font-weight: 700; } .host[hidden] { display: none; }
+  h3 { font-size: 16px; font-weight: 600; color: var(--text-dim); margin: 0; padding-bottom: 6px; overflow-wrap: anywhere; }
 
   #detail { position: fixed; z-index: 4; right: 24px; top: 24px; width: 370px; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface-2); border: 1px solid #47527e; border-radius: 12px; padding: 22px 24px; box-shadow: 0 20px 60px #000b; }
   #detail[hidden], #fallback[hidden], [hidden] { display: none !important; }
@@ -43,8 +44,9 @@
   #fallback { max-width: 520px; margin: 60px auto; }
 
   @media (max-width: 860px) {
-    header, .page { padding: 0 18px; } header { padding-top: 16px; flex-wrap: wrap; gap: 4px 20px; } header span { display: none; } header h1 { margin-right: auto; } #lead { margin: 24px 0 20px; }
-    #chain { flex-direction: column; } #chain .stop { flex: none; } #chain .hop { flex: none; flex-direction: row; justify-content: start; align-items: center; gap: 8px; height: 58px; padding-left: 46px; position: relative; } .hop i { position: absolute; left: 22px; top: 0; bottom: 10px; width: 3px; height: auto; margin: 0; } .hop i::after { right: -6.5px; top: auto; bottom: -8px; border: 8px solid transparent; border-top: 12px solid var(--risk); border-bottom: 0; }
+    header, .page { padding: 0 18px; } header { padding-top: 16px; flex-wrap: wrap; gap: 4px 20px; } header span { display: none; } header h1 { margin-right: auto; }
+    .top { flex-wrap: wrap; gap: 10px 18px; margin: 16px 0; } #prob { font-size: 27vw; } .acts { margin: 6px 0 0; flex-direction: row; width: 100%; } .acts button { flex: 1; padding: 11px 8px; }
+    #map { grid-auto-flow: row; grid-auto-columns: auto; justify-content: stretch; gap: 22px; padding: 16px 14px 18px 24px; } .zone { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 9px; } .wire .core { stroke-width: 3.5; } .wire .glow { stroke-width: 9; } .zone h3 { grid-column: 1 / 3; padding: 0; } .box { margin: 0; } .box .main { grid-template-columns: 1fr; padding: 9px 0 9px 10px; } .box svg { display: none; } .box .info { width: 28px; }
     .cols { grid-template-columns: minmax(0, 1fr); gap: 38px; margin-top: 36px; }
   }
 </style>
@@ -53,11 +55,15 @@
 <header><h1>Attack Path Modeler</h1><span id="source-label">loading&hellip;</span><a id="sample" href="dashboard.html" hidden>View the sample network</a><a href="builder.html">Build your own</a></header>
 <div id="fallback" hidden></div>
 <div class="page" id="page" hidden>
-  <p id="lead"></p>
-  <div id="chain"></div>
+  <div class="top">
+    <div id="prob"></div>
+    <div><p id="lead"></p><p id="say" aria-live="polite"></p></div>
+    <div class="acts"><button id="show">Show me how to stop it</button><button id="reset">Start over</button></div>
+  </div>
+  <div id="map"></div>
   <div class="cols">
-    <section id="fix"><h2>Fix these first</h2><p>Share of the likely attacks that go through each machine</p><div id="chokes"></div></section>
-    <section><div class="head"><div><h2>Every machine</h2><p>Chance each one can be broken into. Click for details.</p></div><input type="text" id="search" placeholder="Find a machine" aria-label="Find a machine" autocomplete="off"></div><div id="zones"></div></section>
+    <section id="how"><h2>How they get in</h2><ol id="steps"></ol></section>
+    <section id="fix"><h2>Busiest machines</h2><p>Share of the likely attacks that pass through each one</p><div id="chokes"></div></section>
   </div>
 </div>
 <div id="detail" role="dialog" aria-label="Machine details" hidden></div>
@@ -124,24 +130,87 @@ function render(data) {
   const when = data.generatedAt ? new Date(data.generatedAt).toLocaleDateString() : "";
   $("source-label").textContent = (data.sourceLabel || "unlabelled dataset") + (when ? ", " + when : "");
 
-  const steps = path.length - 1;
-  $("lead").innerHTML = hasPath
-    ? `An attacker has a <b>${esc(pct(data.riskPathProbability))}</b> chance of reaching ${esc(name(path.at(-1)))} in ${steps} step${steps > 1 ? "s" : ""}`
-    : "No attack can reach the most important machine with these rules";
-  $("chain").hidden = !hasPath; $("chain").classList.toggle("long", steps > 3);
-  $("chain").innerHTML = path.map((id, i) => {
-    const l = i ? link.get(path[i - 1] + ">" + id) : null, last = i === steps;
-    return (i ? `<div class="hop"><span>${l ? pct(l.p_exploit) : ""}</span><i></i><small>chance</small></div>` : "") +
-      `<button class="stop${last ? " goal" : ""}" data-id="${esc(id)}"><small>${i ? `Step ${i}${last ? ", the target" : ""}` : "Attacker starts here"}</small><b>${esc(name(id))}</b>` +
-      (l ? `<small>Gets in through ${esc(l.cve)} on ${esc(l.service)} (port ${esc(l.port)})${l.in_kev ? ". Hackers already use this one." : ""}</small>` : "") + "</button>";
-  }).join("");
+  // ---- what the attacker does once some machines are fixed
+  const start = path[0], goals = new Set([path.at(-1), ...data.nodes.filter(n => n.is_crown_jewel).map(n => n.id)]), ways = new Map(data.nodes.map(n => [n.id, []])), fixed = new Set();
+  for (const l of data.links) if (byId.has(l.target)) ways.get(l.source)?.push(l);
+  // the most likely route: same rule as src/analysis.py, multiply the chances and take the best
+  function route() {
+    const best = new Map([[start, { p: 1, path: [start] }]]), todo = new Set([start]);
+    while (todo.size) {
+      const u = [...todo].reduce((a, b) => best.get(b).p > best.get(a).p ? b : a), at = best.get(u); todo.delete(u);
+      if (goals.has(u)) return at;
+      for (const l of ways.get(u)) { const p = at.p * l.p_exploit; if (p > 0 && !fixed.has(l.target) && p > (best.get(l.target)?.p || 0)) { best.set(l.target, { p, path: [...at.path, l.target] }); todo.add(l.target); } }
+    }
+    return null;
+  }
+  // the fewest machines that block every route: max flow, where each machine lets one route through
+  function fewest() {
+    const flow = new Map(), key = (a, b) => a + "\n" + b, room = (a, b, cap) => cap - (flow.get(key(a, b)) || 0), free = id => id === start || goals.has(id), into = new Map(data.nodes.map(n => [n.id, []]));
+    for (const [s, ls] of ways) for (const l of ls) if (l.p_exploit > 0) into.get(l.target).push(s);
+    const next = v => { // every machine is split into an "in" and an "out" half
+      const id = v.slice(1), out = [];
+      if (v[0] === "i") { if (room(v, "o" + id, free(id) ? 1e9 : 1) > 0) out.push("o" + id); for (const s of into.get(id)) if ((flow.get(key("o" + s, v)) || 0) > 0) out.push("o" + s); }
+      else { for (const l of ways.get(id)) if (l.p_exploit > 0) out.push("i" + l.target); if ((flow.get(key("i" + id, v)) || 0) > 0) out.push("i" + id); }
+      return out;
+    };
+    for (let n = 0; n <= data.nodes.length; n++) {
+      const from = new Map([["o" + start, null]]), line = ["o" + start]; let end = null;
+      while (line.length && !end) { const v = line.shift(); for (const t of next(v)) if (!from.has(t)) { from.set(t, v); if (t[0] === "i" && goals.has(t.slice(1))) { end = t; break; } line.push(t); } }
+      if (!end) return data.nodes.map(x => x.id).filter(id => from.has("i" + id) && !from.has("o" + id));
+      for (let t = end; from.get(t) !== null; t = from.get(t)) { const f = from.get(t); if (flow.get(key(t, f)) > 0) flow.set(key(t, f), flow.get(key(t, f)) - 1); else flow.set(key(f, t), (flow.get(key(f, t)) || 0) + 1); }
+    }
+    return null; // the target can be hit straight from the start
+  }
+
+  const ICONS = [[/internet/, '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>'], [/mail/, '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>'], [/db|sql|data/, '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>'],
+    [/vpn|gateway|firewall/, '<path d="M12 3 4 6v6c0 5 3.500 7.500 8 9 4.500-1.500 8-4 8-9V6z"/>'], [/file|backup|share/, '<path d="M3 6h7l2 3h9v10H3z"/>'], [/work|dev|laptop|desktop/, '<rect x="4" y="5" width="16" height="10" rx="1"/><path d="M2 19h20"/>'], [/domain|controller|^dc/, '<path d="m3 7 5 5 4-7 4 7 5-5-2 11H5z"/>'], [/monitor/, '<path d="M3 12h4l3-7 4 14 3-7h4"/>'], [/./, '<rect x="4" y="4" width="16" height="7" rx="1"/><rect x="4" y="13" width="16" height="7" rx="1"/><path d="M8 7.500h.01M8 16.500h.01"/>']];
+  $("map").innerHTML = '<svg class="wire" aria-hidden="true"></svg>' + zonesOf(data, start).map(z => `<div class="zone"><h3>${esc(title(z.name))}</h3>` + z.hosts.sort((a, b) => path.includes(b.id) - path.includes(a.id) || (b.max_p_exploit || 0) - (a.max_p_exploit || 0)).map(h =>
+    `<div class="box${hasPath && goals.has(h.id) ? " goal" : ""}" data-box="${esc(h.id)}"><button class="main"${!hasPath || h.id === start || goals.has(h.id) ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.find(i => i[0].test(h.hostname.toLowerCase()))[1]}</svg><b>${esc(h.hostname)}</b><small></small></button><button class="info" data-id="${esc(h.id)}" aria-label="Details for ${esc(h.hostname)}">i</button></div>`).join("") + "</div>").join("");
+  const boxes = new Map([...document.querySelectorAll("[data-box]")].map(e => [e.dataset.box, e]));
+  let now = hasPath ? route() : null, timer = 0;
+
+  function wire(animate) {
+    const m = $("map"), at = m.getBoundingClientRect(), svg = m.querySelector(".wire"), spot = id => { const r = boxes.get(id).getBoundingClientRect(); return { l: r.left - at.left + m.scrollLeft, r: r.right - at.left + m.scrollLeft, t: r.top - at.top, b: r.bottom - at.top, x: (r.left + r.right) / 2 - at.left + m.scrollLeft, y: (r.top + r.bottom) / 2 - at.top }; };
+    svg.setAttribute("width", m.scrollWidth); svg.setAttribute("height", m.clientHeight);
+    svg.innerHTML = !now ? "" : now.path.slice(1).map((id, i) => {
+      const a = spot(now.path[i]), b = spot(id), wait = animate ? `animation-delay:${i * .5}s` : "animation:none"; let line, tip;
+      if (innerWidth <= 860) { const g = 11, up = b.y < a.y, y = up ? a.t - 7 : a.b + 7; line = `M${a.x} ${up ? a.t : a.b}V${y}H${g}V${b.t - 20}H${b.x}V${b.t - 13}`; tip = `M${b.x} ${b.t - 1}l-8-13h16z`; } // down the side, so it never crosses other machines
+      else if (a.r < b.l) { const k = (b.l - a.r) / 2; line = `M${a.r} ${a.y}C${a.r + k} ${a.y} ${b.l - 12 - k} ${b.y} ${b.l - 12} ${b.y}`; tip = `M${b.l - 1} ${b.y}l-15-9v18z`; }
+      else if (a.b < b.t && Math.abs(a.l - b.l) > 2) { const k = (b.t - a.b) / 2; line = `M${a.x} ${a.b}C${a.x} ${a.b + k} ${b.x} ${b.t - 12 - k} ${b.x} ${b.t - 12}`; tip = `M${b.x} ${b.t - 1}l-9-15h18z`; }
+      else { const x = Math.max(a.r, b.r); line = `M${a.r} ${a.y}C${x + 48} ${a.y} ${x + 48} ${b.y} ${b.r + 12} ${b.y}`; tip = `M${b.r + 1} ${b.y}l15-9v18z`; }
+      return `<path class="glow" pathLength="1" style="${wait}" d="${line}"/><path class="core" pathLength="1" style="${wait}" d="${line}"/><path class="tip" style="${animate ? `animation-delay:${i * .5 + .45}s` : "animation:none"}" d="${tip}"/>`;
+    }).join("");
+  }
+  const list = ids => ids.length < 2 ? ids.join("") : ids.slice(0, -1).join(", ") + " and " + ids.at(-1), bold = id => `<b>${esc(name(id))}</b>`;
+  function draw(last, before) {
+    const p = now ? now.p : 0, end = path.at(-1);
+    $("prob").textContent = now ? pct(p) : "0%"; $("prob").className = p === 0 ? "safe" : p < .5 ? "mid" : "";
+    $("lead").innerHTML = !hasPath ? "No attack can reach the most important machine with these rules" : `chance an attacker reaches <span>${esc(name(now ? now.path.at(-1) : end))}</span>`;
+    const same = before && now && before.path.join() === now.path.join(), through = now && now.path.slice(1, -1);
+    $("say").innerHTML = !hasPath ? "" : !now ? `Stopped. You closed every way in by fixing ${list([...fixed].map(bold))}.`
+      : !fixed.size ? "Click a machine to fix it. Can you stop the attack?"
+      : same && last ? `You fixed ${bold(last)}, but the attacker wasn't using it. Nothing changed.`
+      : last && through.length ? `You fixed ${bold(last)}, so the attacker goes through ${list(through.map(bold))} instead.` : `You've fixed ${fixed.size} machine${fixed.size > 1 ? "s" : ""}. They can still get in.`;
+    for (const [id, e] of boxes) {
+      const h = byId.get(id), step = now ? now.path.indexOf(id) : -1;
+      e.classList.toggle("on", step >= 0); e.classList.toggle("fixed", fixed.has(id)); e.style.transitionDelay = step > 0 ? step * .5 - .1 + "s" : "";
+      e.querySelector("small").textContent = fixed.has(id) ? "Fixed" : id === start && hasPath ? "Attacker starts here" : hasPath && goals.has(id) ? "The target" : (h.vulns || []).length || h.max_p_exploit ? pct(h.max_p_exploit) + " chance of a break-in" : "No known holes";
+      e.querySelector(".main").setAttribute("aria-pressed", fixed.has(id));
+    }
+    $("how").hidden = !now; $("reset").disabled = !fixed.size;
+    if (now) $("steps").innerHTML = now.path.slice(1).map((id, i) => { const l = link.get(now.path[i] + ">" + id); return `<li>Breaks into ${bold(id)} from ${esc(name(now.path[i]))}<small>${pct(l.p_exploit)} chance, using ${esc(l.cve)} on ${esc(l.service)} (port ${esc(l.port)})${l.in_kev ? ". Hackers already use this one." : ""}</small></li>`; }).join("");
+    wire(true);
+  }
+  function fix(id) { const before = now, on = !fixed.has(id); if (on) fixed.add(id); else fixed.delete(id); now = route(); draw(on ? id : null, before); }
+  const stop = () => { clearTimeout(timer); $("show").disabled = false; };
+  for (const [id, e] of boxes) e.querySelector(".main").onclick = () => { stop(); fix(id); };
+  $("reset").onclick = () => { stop(); fixed.clear(); now = route(); draw(); };
+  const plan = hasPath ? fewest() : null; $("show").hidden = !plan; $("reset").hidden = !hasPath;
+  $("show").onclick = () => { stop(); $("show").disabled = true; fixed.clear(); now = route(); draw(); const go = () => { const id = now && now.path.find(x => plan.includes(x)); if (!id) return stop(); fix(id); timer = setTimeout(go, 1900); }; timer = setTimeout(go, 1100); };
 
   const chokes = (data.chokePoints || []).filter(c => c.share > 0 && byId.has(c.id));
   $("fix").hidden = !chokes.length;
   $("chokes").innerHTML = chokes.map((c, i) => `<button class="choke" data-id="${esc(c.id)}"><span>${i + 1}</span><b>${esc(name(c.id))}</b><em>${Math.round(c.share * 100)}%</em><u style="--w:${c.share * 100}%"></u></button>`).join("");
-
-  $("zones").innerHTML = zonesOf(data, path[0]).map(z => `<div><h3>${esc(title(z.name))}</h3>` + z.hosts.sort((a, b) => path.includes(b.id) - path.includes(a.id) || (b.max_p_exploit || 0) - (a.max_p_exploit || 0)).map(h =>
-    `<button class="host${path.includes(h.id) ? " hot" : ""}" data-id="${esc(h.id)}"><b>${esc(h.hostname)}</b><em>${(h.vulns || []).length || h.max_p_exploit ? pct(h.max_p_exploit) : ""}</em></button>`).join("") + "</div>").join("");
 
   function select(id) {
     $("detail").hidden = !id; if (!id) return;
@@ -151,8 +220,8 @@ function render(data) {
       `</ul><h3>Can be attacked from</h3><p>${names("target", "source")}</p><h3>Can be used to attack</h3><p>${names("source", "target")}</p>`;
     $("detail").querySelector(".x").onclick = () => select(null); $("detail").querySelector(".x").focus({ preventScroll: true });
   }
+  draw(); new ResizeObserver(() => wire(false)).observe($("map")); document.fonts.ready.then(() => wire(false));
   document.querySelectorAll("[data-id]").forEach(e => e.onclick = () => select(e.dataset.id));
-  $("search").oninput = e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll(".host").forEach(h => h.hidden = !(byId.get(h.dataset.id).hostname + " " + h.dataset.id).toLowerCase().includes(q)); };
   addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
 }
 </script>
