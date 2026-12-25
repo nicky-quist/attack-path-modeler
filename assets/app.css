@@ -12,30 +12,30 @@
 :root {
   color-scheme: light;
   /* Surfaces, dark to light. Each step is a real elevation, not decoration. */
-  --bg:        #e8e9ea;
-  --surface:   #f6f6f6;
-  --surface-2: #ffffff;
-  --surface-3: #d9dbdd;
+  --bg:        #ffc814;
+  --surface:   #ffc814;
+  --surface-2: #ffd84d;
+  --surface-3: #e0ac00;
 
-  --line:      #cfd2d5;
-  --line-soft: #dfe1e3;
+  --line:      #17130a;
+  --line-soft: #17130a59;
 
-  --text:      #15171a;
-  --text-dim:  #4f555c;
-  --text-faint:#646a72;
+  --text:      #17130a;
+  --text-dim:  #4a3c0c;
+  --text-faint:#4a3c0c;
 
   /* Semantic colour. Red is always "risk", blue is always "likelihood /
      EPSS", amber is always "crown jewel". They never mean anything else. */
-  --risk:      #d81e16;
-  --risk-dim:  #f0b5b1;
-  --info:      #15171a;
-  --info-dim:  #b9bec4;
+  --risk:      #e8200c;
+  --risk-dim:  #e8200c;
+  --info:      #17130a;
+  --info-dim:  #17130a;
   --good:      #17784c;
-  --good-dim:  #9fd0b8;
+  --good-dim:  #17130a;
   --jewel:     #8a5a00;
 
-  --radius:    10px;
-  --radius-sm: 6px;
+  --radius:    0;
+  --radius-sm: 0;
 
   --font: Archivo, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;

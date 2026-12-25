@@ -16,51 +16,46 @@
   html, body { height: auto; min-height: 100%; }
   .app { grid-template-rows: auto 1fr; height: auto; min-height: 100vh; overflow: visible; }
 
-  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 20px 80px; width: 100%; }
+  .topbar { border: 0; padding: 0 2.8vw; } .topbar .brand h1 { font-size: 17px; } .topbar .brand .tag { display: none; }
+  .topbar nav a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
-  .lede { margin: 0 0 22px; }
-  .lede h2 { font-size: 34px; line-height: 1.08; font-stretch: 80%; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; }
-  .lede p { margin: 0; color: var(--text-dim); font-size: 15.5px; line-height: 1.55; }
+  /* the pitch stays put on the left while the hosts scroll past it */
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 6vw; padding: 10px 2.8vw 80px; width: 100%; }
+  .lede { position: sticky; top: 24px; align-self: start; }
+  .lede h2 { font-size: min(11.2vw, 23vh); line-height: .84; font-stretch: 62%; font-weight: 800; letter-spacing: -.035em; margin: 0 0 26px -.04em; }
+  .lede p { margin: 0 0 14px; font-size: 18px; line-height: 1.4; max-width: 30em; }
+  .lede .hint { font-size: 15px; color: var(--text-dim); }
 
-  .host { position: relative; padding-top: 16px; }
-  .host .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .card.host { border: 0; border-top: 3px solid var(--text); padding: 12px 0 30px; margin: 0; }
+  .host .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px; }
   .host .grid .full { grid-column: 1 / -1; }
+  .host-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .host-head .n { font-size: 30px; line-height: 1; font-stretch: 75%; font-weight: 800; }
+  .remove { background: none; border: 0; padding: 0; color: var(--text); font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .remove:hover { text-decoration-thickness: 4px; }
+  input[type=text] { background: none; border: 0; border-bottom: 2px solid var(--text); padding: 4px 0; font-size: 19px; font-weight: 600; font-family: var(--font); }
+  input[type=text]::placeholder { color: #17130a8c; font-weight: 450; }
+  input[type=text]:focus { box-shadow: 0 3px var(--text); }
+  label.field > span { margin: 0; }
+  .row-footer { grid-column: 1 / -1; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 16px; } .check input { accent-color: var(--text); width: 20px; height: 20px; margin: 0; }
 
-  .host-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 11px;
+  .actions { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; border-top: 3px solid var(--text); padding-top: 20px; }
+  .actions .btn { background: none; border: 0; padding: 0; font-weight: 700; font-size: 16px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .actions .btn:hover { text-decoration-thickness: 4px; }
+  .actions .btn-primary { margin-left: auto; min-height: 54px; padding: 0 26px; font-size: 19px; font-weight: 750; } .actions .btn-primary:hover { background: var(--text); }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+  #status { margin-top: 24px; display: none; } #status.show { display: block; }
+  #status .notice { background: var(--text); color: #fff; border: 0; padding: 20px 22px; font-size: 16px; --text-dim: #e4d9b4; --text-faint: #e4d9b4; --surface-3: #ffffff3d; --info: #ffc814; }
+  #status .notice.error { background: var(--risk); } #status a { color: #ffc814; } #status .error a { color: #fff; }
+  #status .bar-row:hover { background: none; } #status .bar-row .name, #status .bar-row .value { font-size: 15px; }
+  .result-chain { font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+
+  @media (max-width: 900px) {
+    .topbar { padding: 0 18px; } .wrap { grid-template-columns: minmax(0, 1fr); padding: 6px 18px 50px; } .lede { position: static; margin-bottom: 30px; } .lede h2 { font-size: 25vw; }
+    .actions .btn-primary { margin: 0; width: 100%; }
   }
-  .host-head .n {
-    font-size: 17px; font-weight: 700;
-  }
-  .remove {
-    background: none; border: 1px solid var(--line); color: var(--text-faint);
-    padding: 3px 12px; font-size: 14px;
-  }
-  .remove:hover { border-color: var(--risk-dim); color: #7d0f0a; background: #fff1f0; }
-
-  .row-footer {
-    grid-column: 1 / -1; display: flex; align-items: center;
-    justify-content: space-between; gap: 10px; margin-top: 2px;
-  }
-  .check { display: flex; align-items: center; gap: 7px; font-size: 15px; color: var(--text-dim); }
-  .check input { accent-color: var(--info); width: 14px; height: 14px; }
-
-  .actions { display: flex; gap: 10px; margin-top: 18px; }
-  .actions .btn { padding: 10px 14px; }
-  .actions .grow { flex: 1; }
-
-  #status { margin-top: 20px; display: none; }
-  #status.show { display: block; }
-
-  .result-chain { font-family: var(--mono); font-size: 12.5px; line-height: 1.8; word-break: break-word; }
-
-  .hint { margin-top: 22px; color: var(--text-faint); font-size: 14px; line-height: 1.6; }
-  .hint code { color: var(--text-dim); }
-
-  @media (max-width: 560px) {
-    .host .grid { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 460px) { .host .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -72,20 +67,18 @@
       <span class="tag">build from known CVEs</span>
     </div>
     <div class="spacer"></div>
-    <nav><a href="dashboard.html">&larr; Back to dashboard</a></nav>
+    <nav><a href="dashboard.html">Back to the map</a></nav>
   </header>
 
   <div class="wrap">
 
     <div class="lede">
-      <h2>Build an attack graph from CVEs you already know about</h2>
-      <p>
-        No Nessus scan needed. Name the hosts, list the CVEs on each, and the pipeline
-        pulls CVSS from NVD, exploit probability from EPSS and CISA KEV, applies the
-        segmentation policy, and ranks the chains — same code path as a real scan.
-      </p>
+      <h2>Build your own</h2>
+      <p>List your machines and the CVEs on each one. You get back the most likely way in and what to fix first.</p>
+      <p class="hint">Only real CVE IDs work. New ones are looked up live, about one every six seconds. Prefer the terminal? Run <code>python main_from_cves.py --interactive</code></p>
     </div>
 
+    <div>
     <div id="hosts"></div>
 
     <div class="actions">
@@ -96,12 +89,7 @@
 
     <div id="status"></div>
 
-    <p class="hint">
-      Only real CVE IDs resolve — CVSS is fetched live from the NVD API, and uncached
-      lookups are rate-limited to roughly one every six seconds. Mark a host as a gateway
-      if it bridges network segments. Prefer the terminal? <code>python main_from_cves.py --interactive</code>.
-    </p>
-
+    </div>
   </div>
 </div>
 
@@ -146,15 +134,15 @@ function addRow(prefill) {
         '<input type="text" class="f-hostname" placeholder="web-server" value="' + esc(prefill.hostname || "") + '"></label>' +
       '<label class="field"><span>IP address</span>' +
         '<input type="text" class="f-ip mono" placeholder="10.0.0.10" value="' + esc(prefill.ip || "") + '"></label>' +
-      '<label class="field full"><span>CVE IDs — comma separated</span>' +
+      '<label class="field full"><span>CVE IDs, separated by commas</span>' +
         '<input type="text" class="f-cves mono" placeholder="CVE-2021-44228, CVE-2021-45046" value="' + esc(prefill.cves || "") + '"></label>' +
-      '<label class="field"><span>Port — optional</span>' +
+      '<label class="field"><span>Port (optional)</span>' +
         '<input type="text" class="f-port mono" placeholder="443" value="' + esc(prefill.port || "") + '"></label>' +
-      '<label class="field"><span>Service — optional</span>' +
+      '<label class="field"><span>Service (optional)</span>' +
         '<input type="text" class="f-service" placeholder="https" value="' + esc(prefill.service || "") + '"></label>' +
       '<div class="row-footer">' +
         '<label class="check"><input type="checkbox" class="f-gateway"' + (prefill.gateway ? " checked" : "") + ">" +
-          "Gateway — bridges network segments</label>" +
+          "Gateway between network segments</label>" +
       "</div>" +
     "</div>";
 

@@ -8,7 +8,7 @@ Exploitability comes from **EPSS** and **CISA KEV** rather than CVSS alone, edge
 
 ![Live dashboard: network zones as stacked floors, the most probable chain from the internet to the domain controller, and choke points](attack_path_dashboard.png)
 
-The hosted copy runs the real analysis output for the sample estate: zone lanes, the
+The hosted copy runs the real analysis output for the sample estate: the zones as floors, the
 ranked chain, the choke points, every host's CVEs. It is the committed
 [`data/graph.json`](data/graph.json), produced by the pipeline in this repo.
 
@@ -230,10 +230,10 @@ duplicating the dashboard in a window you cannot interact with is not a second v
 
 Each zone is a **floor, stacked by attacker depth**: a breadth-first walk from the
 internet-facing hosts, so one floor down is one segmentation boundary crossed. The red path
-drops through the floors to the crown jewel, with a ring where it breaks through each one.
+drops through the floors to the crown jewel and leaves a hole in each one it breaks through.
 
 Height is `P(exploit)`, never CVSS, so the dashboard can't quietly contradict the claim the
-project rests on. Red is only ever the most likely path, and gold marks the crown jewel.
+project rests on. Red is only ever the most likely path, and black marks the crown jewel.
 Picking a host shows its own links and its CVEs. Drag to turn the map.
 
 Both browser views share one stylesheet (`assets/app.css`). The 3D map is `assets/scene.js`,

@@ -7,91 +7,70 @@
 <meta name="description" content="Interactive attack graph laid out by network zone, ranking the most probable chains to a crown-jewel asset by EPSS and CISA KEV exploitation probability rather than CVSS severity.">
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  .main { position: relative; display: grid; grid-template-columns: minmax(340px, 34%) minmax(0, 1fr); min-height: 0; }
-  .side { padding: 34px 12px 28px 40px; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 34px; z-index: 2; }
-  .stage { position: relative; min-width: 0; overflow: hidden; }
-  #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+  :root { --bg: #ffc814; --risk: #e8200c; --text: #17130a; --text-dim: #4a3c0c; }
+  html, body { background: var(--bg); color: var(--text); font-size: 16px; }
+  .app { display: block; position: relative; height: 100%; min-height: 700px; overflow: hidden; }
+  #prob { position: absolute; left: 2.2vw; top: 5.2vh; font-size: min(37vw, 66vh); line-height: .8; font-stretch: 62%; font-weight: 800; letter-spacing: -.045em; white-space: nowrap; }
+  #prob small { font-size: .235em; line-height: .8; vertical-align: 2.42em; letter-spacing: 0; margin-left: .22em; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+  #tags { position: absolute; z-index: 1; inset: 0; pointer-events: none; overflow: hidden; }
+  #tags div { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 14px; font-weight: 700; line-height: 1.2; padding: 1px 6px; background: var(--bg); transition: opacity .2s; }
+  #tags .hot { background: var(--text); color: #fff; }
+  #tags .faded { opacity: .12; }
+  header { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; gap: 26px; padding: 18px 2.8vw; font-weight: 700; pointer-events: none; }
+  header > * { pointer-events: auto; } header h1 { font-size: 17px; margin: 0; } header span { font-weight: 450; margin-right: auto; }
+  a, .link { color: inherit; font: inherit; font-weight: 700; background: none; border: 0; border-radius: 0; padding: 0; min-height: 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+  a:hover, .link:hover { text-decoration-thickness: 4px; } .link[aria-pressed=true] { background: var(--text); color: var(--bg); text-decoration: none; box-shadow: 0 0 0 5px var(--text); }
 
-  #prob { font-size: clamp(76px, 9.4vw, 148px); font-stretch: 70%; font-weight: 700; line-height: .84; letter-spacing: -.035em; color: var(--risk); margin-left: -5px; }
-  #lead { font-size: clamp(19px, 1.65vw, 25px); line-height: 1.25; font-weight: 500; margin: 14px 0 0; max-width: 22em; text-wrap: balance; }
+  .story { position: absolute; z-index: 2; left: 2.8vw; bottom: 30px; width: min(36vw, 520px); }
+  #lead { font-size: clamp(23px, 2.15vw, 34px); line-height: 1.08; font-weight: 750; font-stretch: 88%; letter-spacing: -.015em; margin: 0 0 20px; text-wrap: balance; }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0 30px; }
+  h2 { font-size: 16px; font-weight: 800; margin: 0; padding-bottom: 7px; border-bottom: 3px solid var(--text); }
+  .hop, .choke { display: grid; grid-template-columns: 1fr auto; width: 100%; min-height: 0; padding: 7px 0; background: none; border: 0; border-bottom: 1px solid #17130a59; border-radius: 0; font: inherit; line-height: 1.25; color: inherit; text-align: left; cursor: pointer; }
+  .hop b { font-weight: 750; } .hop em, .choke em { font-style: normal; font-weight: 750; font-variant-numeric: tabular-nums; } .hop small { grid-column: 1 / 3; font-size: 14px; color: var(--text-dim); }
+  .hop.hit b, .hop.hit em { color: #b51200; } .hop:hover, .choke:hover { background: #17130a; color: var(--bg); box-shadow: 0 0 0 1px #17130a, -7px 0 #17130a, 7px 0 #17130a; } .hop:hover * { color: var(--bg) !important; }
 
-  .hop { display: grid; grid-template-columns: 26px 1fr auto; gap: 0 12px; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-  .hop i { grid-row: 1 / 3; position: relative; }
-  .hop i::before { content: ""; position: absolute; left: 6px; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); border: 3px solid #b9bcc0; transition: background .3s, border-color .3s; z-index: 1; }
-  .hop:not(:last-child) i::after { content: ""; position: absolute; left: 11px; top: 16px; bottom: -6px; width: 3px; background: #c9ccd0; }
-  .hop.hit i::before { background: var(--risk); border-color: var(--risk); }
-  .hop b { font-size: 18px; font-weight: 650; }
-  .hop em { font-style: normal; font-variant-numeric: tabular-nums; font-weight: 650; }
-  .hop small { grid-column: 2 / 4; font-size: 14px; color: var(--text-dim); padding-bottom: 18px; }
-  .hop:hover b, .choke:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .tools { position: absolute; z-index: 3; right: 2.8vw; bottom: 26px; display: flex; align-items: center; gap: 22px; }
+  .tools input { width: 120px; background: none; border: 0; border-bottom: 2px solid var(--text); border-radius: 0; padding: 4px 0; min-height: 34px; font-size: 16px; font-weight: 600; } .tools input::placeholder { color: var(--text-dim); } .tools input:focus { border-color: var(--text); box-shadow: 0 2px var(--text); }
+  .note { font-size: 15px; } @media (min-width: 901px) and (max-width: 1320px) { .note { display: none; } }
+  #play { background: var(--risk); color: #fff; font-size: 17px; font-weight: 750; border: 0; border-radius: 0; min-height: 46px; padding: 0 20px; } #play:hover { background: var(--text); }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
-  h2 { font-size: 18px; font-weight: 650; margin: 0 0 12px; }
-  .choke { display: grid; grid-template-columns: 10em 1fr 3em; align-items: center; gap: 12px; width: 100%; min-height: 32px; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-  .choke u { display: block; height: 12px; background: var(--text); border-radius: 2px; }
-  .choke:first-of-type u { background: var(--risk); }
-  .choke em { font-style: normal; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
-
-  .tools { position: absolute; top: 22px; right: 32px; display: flex; gap: 8px; z-index: 3; }
-  .tools input { width: 150px; }
-  #tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  #tags div { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 14px; font-weight: 550; line-height: 1.15; text-align: center; text-shadow: 0 0 4px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); transition: opacity .2s; }
-  #tags .hot { font-weight: 750; }
-  #tags .zone { font-size: 26px; font-stretch: 74%; font-weight: 700; color: #7b8087; text-transform: capitalize; }
-  #tags .faded { opacity: .15; }
-
-  #detail { position: absolute; right: 32px; bottom: 26px; width: 330px; background: #fff; border-radius: 10px; padding: 18px 20px; box-shadow: 0 12px 40px #0000002b; z-index: 3; max-height: 60%; overflow: auto; }
+  #detail { position: absolute; z-index: 4; right: 2.8vw; top: 66px; width: 320px; max-height: 60%; overflow: auto; background: var(--text); color: #fff; padding: 20px 22px; }
   #detail[hidden], #fallback[hidden] { display: none; }
-  #detail h3 { font-size: 21px; font-weight: 700; margin: 0 28px 2px 0; }
-  #detail p { margin: 0 0 12px; color: var(--text-dim); }
-  #detail li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-  #detail ul { list-style: none; margin: 0; padding: 0; }
-  #detail li small { color: var(--text-dim); grid-column: 1 / 3; }
-  #detail .x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; background: none; border: 0; font-size: 22px; line-height: 1; cursor: pointer; color: var(--text-dim); }
-  #key { position: absolute; left: 20px; bottom: 22px; font-size: 14px; color: var(--text-dim); display: flex; flex-wrap: wrap; gap: 4px 20px; right: 380px; }
-  #key i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 2px; vertical-align: -1px; }
-  #fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; z-index: 4; }
-  #fallback .notice { max-width: 460px; }
+  #detail h3 { font-size: 30px; line-height: 1; font-stretch: 75%; font-weight: 800; margin: 0 34px 6px 0; overflow-wrap: anywhere; } #detail p { margin: 0 0 14px; color: #e4d9b4; }
+  #detail ul { list-style: none; margin: 0; padding: 0; } #detail li { display: grid; grid-template-columns: 1fr auto; padding: 9px 0; border-top: 1px solid #ffffff3d; } #detail li small { grid-column: 1 / 3; font-size: 14px; color: #e4d9b4; }
+  #detail .x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; background: none; border: 0; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+  #fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; z-index: 4; } #fallback .notice { max-width: 460px; }
 
   @media (max-width: 900px) {
-    .topbar { padding: 0 18px; } .topbar .tag { display: none; }
-    html, body, .app { height: auto; overflow: visible; }
-    .main { grid-template-columns: minmax(0, 1fr); }
-    .side { display: contents; }
-    .side > * { margin: 0 18px 26px; min-width: 0; }
-    #top { order: 1; margin-top: 24px; } .stage { order: 2; height: 600px; margin-bottom: 26px; } #hops { order: 3; } #cross { order: 4; }
-    .tools { left: 18px; right: 18px; top: 0; flex-wrap: wrap; } .tools input { flex: 1; min-width: 110px; }
-    #key { right: 18px; left: 18px; bottom: 0; } #detail { left: 18px; right: 18px; width: auto; bottom: 10px; }
-    #tags div { font-size: 12.5px; } #tags .zone { font-size: 20px; }
+    html, body, .app { height: auto; } .app { display: flex; flex-direction: column; overflow: clip; }
+    header { position: static; flex-wrap: wrap; gap: 4px 20px; padding: 16px 18px; } header span { display: none; } header h1 { margin-right: auto; }
+    #prob { position: relative; left: auto; top: auto; margin: 4px 0 18px 8px; font-size: 47vw; } #map { position: relative; height: 510px; inset: auto; } #tags div { font-size: 12px; padding: 0 4px; }
+    .story { display: contents; } #lead { order: 1; padding: 0 18px; margin: 0; } #map { order: 2; } #tags { order: 2; } .tools { order: 3; position: static; flex-wrap: wrap; padding: 4px 18px 26px; } .cols { order: 4; padding: 0 18px 30px; } #detail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; }
   }
+  @media (max-width: 480px) { .cols { grid-template-columns: 1fr; gap: 24px; } }
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="topbar">
-    <div class="brand"><h1>Attack Path Modeler</h1><span class="tag" id="source-label">loading&hellip;</span></div>
-    <div class="spacer"></div>
-    <nav><a id="sample" href="dashboard.html" hidden>View the sample network</a><a href="builder.html">Build your own</a></nav>
-  </header>
-  <div class="main">
-    <div class="side">
-      <div id="top"><div id="prob"></div><p id="lead"></p></div>
-      <div id="hops"></div>
-      <div id="cross"></div>
-    </div>
-    <div class="stage" id="stage">
-      <canvas id="map" role="img"></canvas>
-      <div id="tags"></div>
-      <div class="tools">
-        <input type="text" id="search" placeholder="Find a host" aria-label="Find a host" autocomplete="off">
-        <button class="btn" id="links" aria-pressed="false">All links</button>
-        <button class="btn" id="home">Reset view</button>
-        <button class="btn-primary" id="play">Replay attack</button>
-      </div>
-      <div id="key"><span><i style="background:var(--risk)"></i>Most likely path</span><span><i style="background:#8d959d;width:7px;height:16px;vertical-align:-3px"></i>Taller is easier to exploit</span><span><i style="background:#f0b429;transform:rotate(45deg) scale(.85)"></i>What the attacker wants</span></div>
-      <div id="detail" hidden></div>
-      <div id="fallback" hidden></div>
-    </div>
+<div class="app" id="stage">
+  <header><h1>Attack Path Modeler</h1><span id="source-label">loading&hellip;</span><a id="sample" href="dashboard.html" hidden>View the sample network</a><a href="builder.html">Build your own</a></header>
+  <div id="prob"></div>
+  <canvas id="map" role="img"></canvas>
+  <div id="tags"></div>
+  <div class="tools">
+    <span class="note">Taller stacks are easier to break into</span>
+    <input type="text" id="search" placeholder="Find a host" aria-label="Find a host" autocomplete="off">
+    <button class="link" id="links" aria-pressed="false">All links</button>
+    <button class="link" id="home">Reset view</button>
+    <button id="play">Replay attack</button>
   </div>
+  <div class="story">
+    <p id="lead"></p>
+    <div class="cols"><div><h2>How they get in</h2><div id="hops"></div></div><div id="cross"></div></div>
+  </div>
+  <div id="detail" hidden></div>
+  <div id="fallback" hidden></div>
 </div>
 
 <script src="assets/scene.min.js"></script>
@@ -104,6 +83,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
 const $ = id => document.getElementById(id);
 const pct = p => { const v = (p ?? 0) * 100; return (v > 0 && v < 0.1 ? "<0.1" : v > 99.9 && v < 100 ? "99.9" : v >= 10 && Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + "%"; };
 
+// the zone names get printed on the floors, so the font has to be there first
+const fontReady = () => document.fonts.load("800 40px Archivo").catch(() => {});
+
 // On GitHub Pages the builder runs the pipeline in the browser and leaves the
 // result in localStorage, since a static site cannot rewrite data/graph.json.
 // dashboard.html?data=browser shows that graph; the plain URL, the sample.
@@ -111,11 +93,12 @@ if (new URLSearchParams(location.search).get("data") === "browser") {
   let built = null;
   try { built = JSON.parse(localStorage.getItem("apm:graph")); } catch { /* storage blocked */ }
   $("sample").hidden = false;
-  if (built && built.nodes && built.nodes.length) render(built);
+  if (built && built.nodes && built.nodes.length) fontReady().then(() => render(built));
   else fallback("<b>No graph has been built in this browser yet.</b><br>" +
     "Add hosts on the <a href='builder.html'>builder page</a>, or view the <a href='dashboard.html'>sample network</a>.");
 } else {
   fetch("data/graph.json").then(r => { if (!r.ok) throw 0; return r.json(); })
+    .then(async data => { await fontReady(); return data; })
     .then(data => (data && data.nodes && data.nodes.length) ? render(data) : fallback(
       "<b>data/graph.json has no hosts in it.</b><br>Run <code>python main.py</code> to rebuild it, " +
       "or add hosts on the <a href='builder.html'>builder page</a>."))
@@ -157,31 +140,39 @@ function render(data) {
   $("source-label").textContent = (data.sourceLabel || "unlabelled dataset") + (when ? ", " + when : "");
 
   $("prob").style.color = hasPath ? "" : "var(--text)";
-  $("prob").textContent = hasPath ? pct(data.riskPathProbability) : "0";
+  $("prob").innerHTML = hasPath ? pct(data.riskPathProbability).replace("<", "&lt;").replace("%", "<small>%</small>") : "0";
   $("lead").textContent = hasPath
     ? `chance an attacker gets from ${name(path[0])} to ${name(path.at(-1))} in ${path.length - 1} step${path.length > 2 ? "s" : ""}`
     : "paths reach a crown jewel with these rules";
   $("hops").innerHTML = hasPath ? path.map((id, i) => {
     const l = i ? link.get(path[i - 1] + ">" + id) : null;
-    return `<button class="hop" data-id="${esc(id)}"><i></i><b>${esc(name(id))}</b><em>${l ? pct(l.p_exploit) : ""}</em><small>${l ? `${esc(l.cve)} on ${esc(l.service)}/${esc(l.port)}${l.in_kev ? ", used in real attacks" : ""}` : "Starts here"}</small></button>`;
+    return `<button class="hop" data-id="${esc(id)}"><b>${esc(name(id))}</b><em>${l ? pct(l.p_exploit) : ""}</em><small>${l ? `${esc(l.cve)} on ${esc(l.service)}/${esc(l.port)}${l.in_kev ? ", used in real attacks" : ""}` : "Starts here"}</small></button>`;
   }).join("") : "";
   const chokes = (data.chokePoints || []).filter(c => c.share > 0 && byId.has(c.id));
   $("cross").innerHTML = chokes.length ? "<h2>Fix these first</h2>" + chokes.map(c =>
-    `<button class="choke" data-id="${esc(c.id)}" title="On ${pct(c.share)} of the most likely attack paths"><span>${esc(name(c.id))}</span><span><u style="width:${c.share * 100}%"></u></span><em>${Math.round(c.share * 100)}%</em></button>`).join("") +
-    '<p style="margin:8px 0 0;color:var(--text-dim);font-size:14px">Share of the most likely attack paths that go through each host</p>' : "";
+    `<button class="choke" data-id="${esc(c.id)}" title="On ${pct(c.share)} of the most likely attack paths"><span>${esc(name(c.id))}</span><em>${Math.round(c.share * 100)}%</em></button>`).join("") : "";
 
   // ---- the map
   const zones = zonesOf(data, path[0]), tags = {};
   const tag = (key, text, cls) => { const e = document.createElement("div"); e.textContent = text; e.className = cls; $("tags").append(e); tags[key] = e; };
-  for (const z of zones) tag("zone:" + z.name, z.name.toLowerCase() === "dmz" ? "DMZ" : z.name, "zone");
+  for (const z of zones) z.name = z.name.toLowerCase() === "dmz" ? "DMZ" : z.name[0].toUpperCase() + z.name.slice(1);
   for (const n of data.nodes) tag(n.id, n.hostname.length > 22 ? n.hostname.slice(0, 21) + "…" : n.hostname, path.includes(n.id) ? "hot" : "");
   $("map").setAttribute("aria-label", hasPath ? "Most likely attack: " + path.map(name).join(" to ") : "No path reaches a crown jewel");
+  const size = {}, measure = () => { for (const k in tags) size[k] = [tags[k].offsetWidth, tags[k].offsetHeight]; }; measure();
   let hover = null, picked = null, query = "", every = false, map = null;
   try {
     map = Floors.floors($("map"), zones, data.links, path, {
       hover: id => { hover = id; look(); }, pick: select,
       step: n => document.querySelectorAll(".hop").forEach((e, i) => e.classList.toggle("hit", i <= n)),
-      place: put => { for (const k in put) tags[k].style.transform = `translate(${put[k][0].toFixed(1)}px,${put[k][1].toFixed(1)}px) translate(${k.startsWith("zone:") ? "-100%,-50%" : "-50%,0"})`; },
+      // path labels get their spot first, the others slide up or down if they'd cover one
+      place: put => {
+        const taken = [];
+        for (const k of Object.keys(put).sort((a, b) => path.includes(b) - path.includes(a) || put[b][1] - put[a][1])) {
+          const w = size[k][0] / 2 + 2, h = size[k][1] + 2, [x, y0, mid] = put[k], top = mid ? y0 - h / 2 : y0;
+          const y = [0, -1, 1, -2, 2, -3].map(n => top + n * h * .5).find(y => !taken.some(t => Math.abs(t.x - x) < t.w + w && Math.abs(t.y - y) < h)) ?? top;
+          taken.push({ x, y, w }); tags[k].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translateX(-50%)`;
+        }
+      },
     });
   } catch (e) { console.error(e); $("tags").innerHTML = ""; fallback("This browser can't draw the 3D map. The path and hosts to fix still work."); $("source-label").textContent = data.sourceLabel || ""; }
 
@@ -206,7 +197,7 @@ function render(data) {
   $("home").onclick = () => map?.home();
   $("play").onclick = () => map?.play(); $("play").hidden = !hasPath;
   addEventListener("keydown", e => { if (e.key === "Escape") { $("search").value = query = ""; if (picked) select(null); else look(); } });
-  const ro = new ResizeObserver(() => map?.size($("stage").clientWidth, $("stage").clientHeight)); ro.observe($("stage"));
+  const ro = new ResizeObserver(() => { const c = $("map"); $("tags").style.cssText = innerWidth > 900 ? "" : `inset:${c.offsetTop}px 0 auto;height:${c.offsetHeight}px`; measure(); map?.size(c.clientWidth, c.clientHeight); }); ro.observe($("map"));
   look();
   const go = new URLSearchParams(location.search).has("still"); if (go) map?.done(); else map?.play();
 }
