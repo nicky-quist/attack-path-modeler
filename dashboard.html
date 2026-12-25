@@ -7,77 +7,61 @@
 <meta name="description" content="Interactive attack graph laid out by network zone, ranking the most probable chains to a crown-jewel asset by EPSS and CISA KEV exploitation probability rather than CVSS severity.">
 <link rel="stylesheet" href="assets/app.css">
 <style>
-  html, body { font-size: 16px; }
-  .app { display: block; position: relative; height: 100%; min-height: 720px; overflow: hidden; }
-  #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
-  #tags { position: absolute; z-index: 1; inset: 0; pointer-events: none; overflow: hidden; }
-  #tags div { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 13.5px; font-weight: 600; line-height: 1.2; padding: 3px 8px; border-radius: 5px; background: #0a0d18e0; color: #fff; transition: opacity .2s; }
-  #tags .hot { background: #fff; color: #c00d26; font-weight: 700; }
-  #tags .faded { opacity: .12; }
-  header { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: baseline; gap: 24px; padding: 20px 40px; pointer-events: none; }
-  header > * { pointer-events: auto; } header h1 { font-size: 18px; font-weight: 700; margin: 0; } header span { color: var(--text-dim); font-size: 15px; margin-right: auto; } header a { color: var(--text); font-weight: 600; }
-
-  .story { position: absolute; z-index: 2; left: 40px; top: 92px; width: min(30vw, 410px); }
-  #prob { font-size: clamp(84px, 9.4vw, 136px); line-height: .86; font-stretch: 82%; font-weight: 750; letter-spacing: -.035em; color: var(--risk); }
-  #prob small { font-size: .5em; letter-spacing: 0; margin-left: .06em; }
-  #lead { font-size: 21px; line-height: 1.3; font-weight: 500; margin: 14px 0 30px; max-width: 18em; text-wrap: balance; }
-  h2 { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
-  .hop, .choke { display: grid; width: 100%; min-height: 0; background: none; border: 0; font: inherit; line-height: 1.3; color: inherit; text-align: left; cursor: pointer; border-radius: 7px; }
-  .hop:hover, .choke:hover { background: var(--surface-2); }
-  .hop { position: relative; grid-template-columns: 1fr auto; padding: 7px 10px 9px 30px; margin-left: -8px; width: calc(100% + 16px); }
-  .hop::before { content: ""; position: absolute; left: 9px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
-  .hop:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 26px; bottom: -11px; width: 2px; background: var(--surface-3); }
-  .hop.hit::before { background: var(--risk); box-shadow: 0 0 0 4px #ff2d4640; } .hop.hit:not(:last-child)::after { background: var(--risk); }
-  .hop b { font-weight: 650; } .hop em, .choke em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; } .hop small { grid-column: 1 / 3; font-size: 14px; color: var(--text-dim); }
-  #cross { margin-top: 24px; }
-  .choke { grid-template-columns: 9.4em 1fr 3em; align-items: center; gap: 10px; padding: 5px 10px 5px 8px; margin-left: -8px; width: calc(100% + 16px); font-size: 15px; } .choke em { text-align: right; }
-  .choke u { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--c); } .choke span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .tools { position: absolute; z-index: 3; right: 40px; bottom: 26px; display: flex; align-items: center; gap: 10px; }
-  .note { color: var(--text-dim); font-size: 15px; margin-right: 10px; } @media (min-width: 901px) and (max-width: 1180px) { .note { display: none; } }
-  .tools input { width: 140px; background: var(--surface); } .tools button { padding: 6px 15px; font-weight: 600; }
-  .link { background: var(--surface); border: 1px solid var(--line); color: var(--text); } .link:hover { background: var(--surface-3); } .link[aria-pressed=true] { background: #fff; color: #0a0d18; }
-  #play { background: #db1531; color: #fff; } #play:hover { background: #f0203e; }
+  html, body { font-size: 17px; height: auto; }
+  header, .page { max-width: 1320px; margin: auto; padding: 0 40px; }
+  header { display: flex; align-items: baseline; gap: 24px; padding-top: 20px; } header h1 { font-size: 18px; font-weight: 700; margin: 0; } header span { color: var(--text-dim); font-size: 15px; margin-right: auto; } header a { color: var(--text); font-weight: 600; }
+  #lead { font-size: clamp(28px, 3vw, 42px); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; margin: 34px 0 26px; text-wrap: balance; } #lead b { color: #ff4b5c; font-weight: 750; }
+  button { min-height: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-  #detail { position: absolute; z-index: 4; right: 40px; top: 66px; width: 320px; max-height: 60%; overflow: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; box-shadow: 0 20px 50px #0009; }
-  #detail[hidden], #fallback[hidden] { display: none; }
-  #detail h3 { font-size: 22px; line-height: 1.15; font-weight: 700; margin: 0 34px 4px 0; overflow-wrap: anywhere; } #detail p { margin: 0 0 14px; color: var(--text-dim); font-size: 15px; }
-  #detail ul { list-style: none; margin: 0; padding: 0; } #detail li { display: grid; grid-template-columns: 1fr auto; padding: 9px 0; border-top: 1px solid var(--line); } #detail li small { grid-column: 1 / 3; font-size: 14px; color: var(--text-dim); }
-  #detail .x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; background: none; border: 0; color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
-  #fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; z-index: 4; } #fallback .notice { max-width: 460px; }
+  /* the attack, one step after another in a straight line */
+  #chain { display: flex; align-items: stretch; overflow-x: auto; }
+  .stop { flex: 1 1 0; min-width: 200px; border-radius: 12px; border: 2px solid var(--risk); background: #2a1020; padding: 18px 20px; line-height: 1.35; } .stop:hover { background: #3a1429; }
+  .stop small { display: block; font-size: 15px; color: #f1c3cc; } .stop b { display: block; font-size: 23px; line-height: 1.2; font-weight: 700; margin: 2px 0 8px; overflow-wrap: anywhere; }
+  .stop.goal { background: var(--risk); } .stop.goal, .stop.goal small { color: #1c0308; } .stop.goal:hover { background: #ff5266; }
+  .hop { flex: 0 0 128px; display: flex; flex-direction: column; justify-content: center; text-align: center; font-weight: 700; font-size: 19px; line-height: 1.2; } .hop small { font-weight: 450; font-size: 14px; color: var(--text-dim); }
+  .hop i { display: block; height: 3px; margin: 7px 12px 7px 8px; background: var(--risk); position: relative; } .hop i::after { content: ""; position: absolute; right: -4px; top: -6.5px; border: 8px solid transparent; border-left: 12px solid var(--risk); border-right: 0; }
 
-  @media (max-width: 900px) {
-    html, body, .app { height: auto; } .app { display: flex; flex-direction: column; overflow: clip; }
-    header { position: static; flex-wrap: wrap; gap: 4px 20px; padding: 16px 18px; } header span { display: none; } header h1 { margin-right: auto; }
-    .story { display: contents; } #prob { padding: 10px 18px 0; font-size: 30vw; } #lead { padding: 0 18px; margin: 10px 0 0; }
-    #map { order: 2; position: relative; height: 500px; inset: auto; } #tags { order: 2; } #tags div { font-size: 12px; padding: 2px 5px; }
-    .tools { order: 3; position: static; flex-wrap: wrap; padding: 8px 18px 26px; } .note { width: 100%; } .cols { order: 4; padding: 0 18px 30px; } #detail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 10px 10px 0 0; }
+  .long .stop { min-width: 140px; padding: 14px; } .long .stop b { font-size: 18px; } .long .hop { flex-basis: 76px; font-size: 16px; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 0 56px; margin: 44px 0 50px; align-items: start; }
+  #fix[hidden] + section { grid-column: 1 / -1; }
+  h2 { font-size: 22px; font-weight: 700; margin: 0; } h2 + p { color: var(--text-dim); margin: 2px 0 12px; font-size: 16px; }
+  .choke { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 0 6px; width: 100%; padding: 9px 0 11px; border-top: 1px solid var(--line); border-radius: 0; } .choke:hover b, .host:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  .choke b { font-weight: 650; } .choke em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; } .choke > span:first-child { color: var(--text-dim); } .choke u { grid-column: 2 / 4; height: 9px; border-radius: 5px; background: var(--surface-3); margin-top: 5px; } .choke u::before { content: ""; display: block; height: 100%; width: var(--w); border-radius: 5px; background: var(--info); }
+
+  .head { display: flex; gap: 20px; align-items: start; } .head > div { flex: 1; } #search { width: 170px; background: var(--surface); }
+  #zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px 28px; } h3 { font-size: 16px; font-weight: 600; color: var(--text-dim); margin: 0; padding-bottom: 6px; overflow-wrap: anywhere; }
+  .host { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 0; border-top: 1px solid var(--line); border-radius: 0; } .host b { font-weight: 550; overflow-wrap: anywhere; } .host em { font-style: normal; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .host.hot b { color: #ff6675; font-weight: 700; } .host[hidden] { display: none; }
+
+  #detail { position: fixed; z-index: 4; right: 24px; top: 24px; width: 370px; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); overflow: auto; background: var(--surface-2); border: 1px solid #47527e; border-radius: 12px; padding: 22px 24px; box-shadow: 0 20px 60px #000b; }
+  #detail[hidden], #fallback[hidden], [hidden] { display: none !important; }
+  #detail h2 { margin-right: 40px; overflow-wrap: anywhere; } #detail h3 { margin-top: 18px; } #detail p { margin: 2px 0 0; color: var(--text); }
+  #detail ul { list-style: none; margin: 0; padding: 0; } #detail li { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-top: 1px solid var(--line); } #detail li small { grid-column: 1 / 3; font-size: 15px; color: var(--text-dim); }
+  #detail .x { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; text-align: center; font-size: 24px; line-height: 1; cursor: pointer; }
+  #fallback { max-width: 520px; margin: 60px auto; }
+
+  @media (max-width: 860px) {
+    header, .page { padding: 0 18px; } header { padding-top: 16px; flex-wrap: wrap; gap: 4px 20px; } header span { display: none; } header h1 { margin-right: auto; } #lead { margin: 24px 0 20px; }
+    #chain { flex-direction: column; } #chain .stop { flex: none; } #chain .hop { flex: none; flex-direction: row; justify-content: start; align-items: center; gap: 8px; height: 58px; padding-left: 46px; position: relative; } .hop i { position: absolute; left: 22px; top: 0; bottom: 10px; width: 3px; height: auto; margin: 0; } .hop i::after { right: -6.5px; top: auto; bottom: -8px; border: 8px solid transparent; border-top: 12px solid var(--risk); border-bottom: 0; }
+    .cols { grid-template-columns: minmax(0, 1fr); gap: 38px; margin-top: 36px; }
   }
 </style>
 </head>
 <body>
-<div class="app" id="stage">
-  <header><h1>Attack Path Modeler</h1><span id="source-label">loading&hellip;</span><a id="sample" href="dashboard.html" hidden>View the sample network</a><a href="builder.html">Build your own</a></header>
-  <canvas id="map" role="img"></canvas>
-  <div id="tags"></div>
-  <div class="tools">
-    <span class="note">Taller stacks are easier to break into</span>
-    <input type="text" id="search" placeholder="Find a host" aria-label="Find a host" autocomplete="off">
-    <button class="link" id="links" aria-pressed="false">All links</button>
-    <button class="link" id="home">Reset view</button>
-    <button id="play">Replay attack</button>
+<header><h1>Attack Path Modeler</h1><span id="source-label">loading&hellip;</span><a id="sample" href="dashboard.html" hidden>View the sample network</a><a href="builder.html">Build your own</a></header>
+<div id="fallback" hidden></div>
+<div class="page" id="page" hidden>
+  <p id="lead"></p>
+  <div id="chain"></div>
+  <div class="cols">
+    <section id="fix"><h2>Fix these first</h2><p>Share of the likely attacks that go through each machine</p><div id="chokes"></div></section>
+    <section><div class="head"><div><h2>Every machine</h2><p>Chance each one can be broken into. Click for details.</p></div><input type="text" id="search" placeholder="Find a machine" aria-label="Find a machine" autocomplete="off"></div><div id="zones"></div></section>
   </div>
-  <div class="story">
-    <div id="prob"></div>
-    <p id="lead"></p>
-    <div class="cols"><div><h2>How they get in</h2><div id="hops"></div></div><div id="cross"></div></div>
-  </div>
-  <div id="detail" hidden></div>
-  <div id="fallback" hidden></div>
 </div>
+<div id="detail" role="dialog" aria-label="Machine details" hidden></div>
 
-<script src="assets/scene.min.js"></script>
 <script>
 // Hostnames, CVE IDs, services and ports all trace back to something a person
 // typed into builder.html or a known_hosts spec, so they are untrusted input
@@ -87,9 +71,6 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
 const $ = id => document.getElementById(id);
 const pct = p => { const v = (p ?? 0) * 100; return (v > 0 && v < 0.1 ? "<0.1" : v > 99.9 && v < 100 ? "99.9" : v >= 10 && Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + "%"; };
 
-// the zone names get printed on the floors, so the font has to be there first
-const fontReady = () => document.fonts.load("800 40px Archivo").catch(() => {});
-
 // On GitHub Pages the builder runs the pipeline in the browser and leaves the
 // result in localStorage, since a static site cannot rewrite data/graph.json.
 // dashboard.html?data=browser shows that graph; the plain URL, the sample.
@@ -97,12 +78,11 @@ if (new URLSearchParams(location.search).get("data") === "browser") {
   let built = null;
   try { built = JSON.parse(localStorage.getItem("apm:graph")); } catch { /* storage blocked */ }
   $("sample").hidden = false;
-  if (built && built.nodes && built.nodes.length) fontReady().then(() => render(built));
+  if (built && built.nodes && built.nodes.length) render(built);
   else fallback("<b>No graph has been built in this browser yet.</b><br>" +
     "Add hosts on the <a href='builder.html'>builder page</a>, or view the <a href='dashboard.html'>sample network</a>.");
 } else {
   fetch("data/graph.json").then(r => { if (!r.ok) throw 0; return r.json(); })
-    .then(async data => { await fontReady(); return data; })
     .then(data => (data && data.nodes && data.nodes.length) ? render(data) : fallback(
       "<b>data/graph.json has no hosts in it.</b><br>Run <code>python main.py</code> to rebuild it, " +
       "or add hosts on the <a href='builder.html'>builder page</a>."))
@@ -118,9 +98,9 @@ function fallback(html) {
   $("fallback").innerHTML = '<div class="notice error">' + html + "</div>";
 }
 
-// Floor order is attacker depth, not alphabet: how many hops in from the hosts
-// nothing can reach (the internet-facing ones). One floor down is one
-// segmentation boundary crossed.
+// Zone order is attacker depth, not alphabet: how many hops in from the hosts
+// nothing can reach (the internet-facing ones). One zone over is
+// one segmentation boundary crossed.
 function zonesOf(data, start) {
   const next = new Map(data.nodes.map(d => [d.id, []])), inward = new Set(data.links.map(l => l.target));
   for (const l of data.links) next.get(l.source)?.push(l.target);
@@ -137,74 +117,43 @@ function zonesOf(data, start) {
 }
 
 function render(data) {
-  const byId = new Map(data.nodes.map(n => [n.id, n])), name = id => byId.get(id).hostname;
+  $("page").hidden = false;
+  const byId = new Map(data.nodes.map(n => [n.id, n])), name = id => byId.get(id).hostname, title = z => !z ? "No zone" : z.toLowerCase() === "dmz" ? "DMZ" : z[0].toUpperCase() + z.slice(1);
   const path = (data.riskPath || []).filter(id => byId.has(id)), hasPath = path.length > 1;
   const link = new Map(data.links.map(l => [l.source + ">" + l.target, l]));
   const when = data.generatedAt ? new Date(data.generatedAt).toLocaleDateString() : "";
   $("source-label").textContent = (data.sourceLabel || "unlabelled dataset") + (when ? ", " + when : "");
 
-  $("prob").style.color = hasPath ? "" : "var(--text)";
-  const zones = zonesOf(data, path[0]), tags = {}, hue = id => Floors.COLORS[zones.findIndex(z => z.hosts.some(h => h.id === id)) % Floors.COLORS.length];
-  $("prob").innerHTML = hasPath ? pct(data.riskPathProbability).replace("<", "&lt;").replace("%", "<small>%</small>") : "0";
-  $("lead").textContent = hasPath
-    ? `chance an attacker gets from ${name(path[0])} to ${name(path.at(-1))} in ${path.length - 1} step${path.length > 2 ? "s" : ""}`
-    : "paths reach a crown jewel with these rules";
-  $("hops").parentElement.hidden = !hasPath;
-  $("hops").innerHTML = hasPath ? path.map((id, i) => {
-    const l = i ? link.get(path[i - 1] + ">" + id) : null;
-    return `<button class="hop" style="--c:${hue(id)}" data-id="${esc(id)}"><b>${esc(name(id))}</b><em>${l ? pct(l.p_exploit) : ""}</em><small>${l ? `${esc(l.cve)} on ${esc(l.service)}/${esc(l.port)}${l.in_kev ? ", used in real attacks" : ""}` : "Starts here"}</small></button>`;
-  }).join("") : "";
+  const steps = path.length - 1;
+  $("lead").innerHTML = hasPath
+    ? `An attacker has a <b>${esc(pct(data.riskPathProbability))}</b> chance of reaching ${esc(name(path.at(-1)))} in ${steps} step${steps > 1 ? "s" : ""}`
+    : "No attack can reach the most important machine with these rules";
+  $("chain").hidden = !hasPath; $("chain").classList.toggle("long", steps > 3);
+  $("chain").innerHTML = path.map((id, i) => {
+    const l = i ? link.get(path[i - 1] + ">" + id) : null, last = i === steps;
+    return (i ? `<div class="hop"><span>${l ? pct(l.p_exploit) : ""}</span><i></i><small>chance</small></div>` : "") +
+      `<button class="stop${last ? " goal" : ""}" data-id="${esc(id)}"><small>${i ? `Step ${i}${last ? ", the target" : ""}` : "Attacker starts here"}</small><b>${esc(name(id))}</b>` +
+      (l ? `<small>Gets in through ${esc(l.cve)} on ${esc(l.service)} (port ${esc(l.port)})${l.in_kev ? ". Hackers already use this one." : ""}</small>` : "") + "</button>";
+  }).join("");
+
   const chokes = (data.chokePoints || []).filter(c => c.share > 0 && byId.has(c.id));
-  $("cross").innerHTML = chokes.length ? "<h2>Fix these first</h2>" + chokes.map(c =>
-    `<button class="choke" style="--c:${hue(c.id)}" data-id="${esc(c.id)}" title="On ${pct(c.share)} of the most likely attack paths"><span>${esc(name(c.id))}</span><span><u style="width:${c.share * 100}%"></u></span><em>${Math.round(c.share * 100)}%</em></button>`).join("") : "";
+  $("fix").hidden = !chokes.length;
+  $("chokes").innerHTML = chokes.map((c, i) => `<button class="choke" data-id="${esc(c.id)}"><span>${i + 1}</span><b>${esc(name(c.id))}</b><em>${Math.round(c.share * 100)}%</em><u style="--w:${c.share * 100}%"></u></button>`).join("");
 
-  // ---- the map
-  const tag = (key, text, cls) => { const e = document.createElement("div"); e.textContent = text; e.className = cls; $("tags").append(e); tags[key] = e; };
-  for (const z of zones) z.name = z.name.toLowerCase() === "dmz" ? "DMZ" : z.name[0].toUpperCase() + z.name.slice(1);
-  for (const n of data.nodes) tag(n.id, n.hostname.length > 22 ? n.hostname.slice(0, 21) + "…" : n.hostname, path.includes(n.id) ? "hot" : "");
-  $("map").setAttribute("aria-label", hasPath ? "Most likely attack: " + path.map(name).join(" to ") : "No path reaches a crown jewel");
-  const size = {}, measure = () => { for (const k in tags) size[k] = [tags[k].offsetWidth, tags[k].offsetHeight]; }; measure();
-  let hover = null, picked = null, query = "", every = false, map = null;
-  try {
-    map = Floors.floors($("map"), zones, data.links, path, {
-      hover: id => { hover = id; look(); }, pick: select,
-      step: n => document.querySelectorAll(".hop").forEach((e, i) => e.classList.toggle("hit", i <= n)),
-      // path labels get their spot first, the others slide up or down if they'd cover one
-      place: put => {
-        const taken = [];
-        for (const k of Object.keys(put).sort((a, b) => path.includes(b) - path.includes(a) || put[b][1] - put[a][1])) {
-          const w = size[k][0] / 2 + 2, h = size[k][1] + 2, [x, y0, mid] = put[k], top = mid ? y0 - h / 2 : y0;
-          const y = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5].map(n => top + n * h * .5).find(y => !taken.some(t => Math.abs(t.x - x) < t.w + w && Math.abs(t.y - y) < h)) ?? top;
-          taken.push({ x, y, w }); tags[k].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translateX(-50%)`;
-        }
-      },
-    });
-  } catch (e) { console.error(e); $("tags").innerHTML = ""; fallback("This browser can't draw the 3D map. The path and hosts to fix still work."); $("source-label").textContent = data.sourceLabel || ""; }
+  $("zones").innerHTML = zonesOf(data, path[0]).map(z => `<div><h3>${esc(title(z.name))}</h3>` + z.hosts.sort((a, b) => path.includes(b.id) - path.includes(a.id) || (b.max_p_exploit || 0) - (a.max_p_exploit || 0)).map(h =>
+    `<button class="host${path.includes(h.id) ? " hot" : ""}" data-id="${esc(h.id)}"><b>${esc(h.hostname)}</b><em>${(h.vulns || []).length || h.max_p_exploit ? pct(h.max_p_exploit) : ""}</em></button>`).join("") + "</div>").join("");
 
-  function look() {
-    const focus = hover || picked, near = new Set([focus]);
-    if (focus) for (const l of data.links) { if (l.source === focus) near.add(l.target); if (l.target === focus) near.add(l.source); }
-    const dim = new Set(data.nodes.filter(n => (query && !(n.hostname + " " + n.id).toLowerCase().includes(query)) || (focus && !near.has(n.id))).map(n => n.id));
-    for (const n of data.nodes) tags[n.id]?.classList.toggle("faded", dim.has(n.id));
-    map?.look(dim, picked, every || focus ? data.links.filter(l => every || l.source === focus || l.target === focus).map(l => [l.source, l.target]) : []);
-  }
   function select(id) {
-    picked = id === picked ? null : id; look();
-    $("detail").hidden = !picked; if (!picked) return;
-    const d = byId.get(picked), ways = k => data.links.filter(l => l[k] === picked).length;
-    $("detail").innerHTML = `<button class="x" aria-label="Close">&times;</button><h3>${esc(d.hostname)}</h3><p>${esc(d.id)}, ${ways("target")} way${ways("target") === 1 ? "" : "s"} in, ${ways("source")} way${ways("source") === 1 ? "" : "s"} out</p><ul>` +
-      ((d.vulns || []).map(v => `<li><b>${esc(v.cve)}</b><b>${pct(v.p_exploit)}</b><small>${esc(v.service)}/${esc(v.port)}, CVSS ${esc(v.cvss)}${v.in_kev ? ", used in real attacks" : ""}</small></li>`).join("") || "<li>No known CVEs</li>") + "</ul>";
-    $("detail").querySelector(".x").onclick = () => select(null);
+    $("detail").hidden = !id; if (!id) return;
+    const d = byId.get(id), names = (from, to) => [...new Set(data.links.filter(l => l[from] === id && byId.has(l[to])).map(l => name(l[to])))].map(esc).join(", ") || "Nothing";
+    $("detail").innerHTML = `<button class="x" aria-label="Close">&times;</button><h2>${esc(d.hostname)}</h2><p>${esc(d.id)}${d.is_crown_jewel ? ", most important machine" : ""}</p><h3>Known holes</h3><ul>` +
+      ((d.vulns || []).map(v => `<li><b>${esc(v.cve)}</b><b>${pct(v.p_exploit)}</b><small>${esc(v.service)} on port ${esc(v.port)}, severity ${esc(v.cvss)} of 10${v.in_kev ? ", used in real attacks" : ""}</small></li>`).join("") || "<li>None</li>") +
+      `</ul><h3>Can be attacked from</h3><p>${names("target", "source")}</p><h3>Can be used to attack</h3><p>${names("source", "target")}</p>`;
+    $("detail").querySelector(".x").onclick = () => select(null); $("detail").querySelector(".x").focus({ preventScroll: true });
   }
   document.querySelectorAll("[data-id]").forEach(e => e.onclick = () => select(e.dataset.id));
-  $("search").oninput = e => { query = e.target.value.trim().toLowerCase(); look(); };
-  $("links").onclick = e => { every = !every; e.target.setAttribute("aria-pressed", every); e.target.classList.toggle("is-on", every); look(); };
-  $("home").onclick = () => map?.home();
-  $("play").onclick = () => map?.play(); $("play").hidden = !hasPath;
-  addEventListener("keydown", e => { if (e.key === "Escape") { $("search").value = query = ""; if (picked) select(null); else look(); } });
-  const ro = new ResizeObserver(() => { const c = $("map"); $("tags").style.cssText = innerWidth > 900 ? "" : `inset:${c.offsetTop}px 0 auto;height:${c.offsetHeight}px`; measure(); map?.size(c.clientWidth, c.clientHeight); }); ro.observe($("map"));
-  look();
-  const go = new URLSearchParams(location.search).has("still"); if (go) map?.done(); else map?.play();
+  $("search").oninput = e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll(".host").forEach(h => h.hidden = !(byId.get(h.dataset.id).hostname + " " + h.dataset.id).toLowerCase().includes(q)); };
+  addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
 }
 </script>
 </body>

@@ -6,9 +6,9 @@ Exploitability comes from **EPSS** and **CISA KEV** rather than CVSS alone, edge
 
 **[→ Open the live dashboard](https://nicky-quist.github.io/attack-path-modeler/)**
 
-![Live dashboard: network zones as stacked floors, the most probable chain from the internet to the domain controller, and choke points](attack_path_dashboard.png)
+![Live dashboard: the most probable attack from the internet to the domain controller step by step, what to fix first, and every machine by zone](attack_path_dashboard.png)
 
-The hosted copy runs the real analysis output for the sample estate: the zones as floors, the
+The hosted copy runs the real analysis output for the sample estate: the most likely attack, the
 ranked chain, the choke points, every host's CVEs. It is the committed
 [`data/graph.json`](data/graph.json), produced by the pipeline in this repo.
 
@@ -31,7 +31,7 @@ builds through the Python server instead.
 - **Probabilistic path ranking** — Dijkstra over `-log(p)` weights returns the *most probable* attack chain, with its end-to-end success probability
 - **Choke-point analysis** — hosts ranked by the share of top attack chains that traverse them
 - **Edge-risk GNN** — a 3-layer GCN predicting whether an edge lies on an optimal route to a crown jewel, benchmarked against three baselines
-- **Two complementary views** — an interactive 3D dashboard for topology, and a static risk report answering what a node-link drawing cannot: does severity predict exploitation, how do the chains rank, which host do you contain
+- **Two complementary views** — an interactive dashboard for the attack itself, and a static risk report answering what a node-link drawing cannot: does severity predict exploitation, how do the chains rank, which host do you contain
 
 ---
 
@@ -218,27 +218,27 @@ python main.py --no-plot          # no figure at all
 python main.py --skip-gnn         # skip model training
 ```
 
-**The two views do different jobs.** The dashboard owns topology, because that is
-what interaction helps with — drag nodes apart, hover an edge for the CVE behind it.
+**The two views do different jobs.** The dashboard shows the attack itself, step by step, and
+lets you open any machine to see its CVEs and what can reach it.
 The static report answers what a node-link drawing is bad at: whether severity
 predicts exploitation, how the chains rank against each other, and which host to
 contain. `--graph-plot` still renders the node-link diagram if you want a static
 topology picture without starting a server, but it is not the default, because
 duplicating the dashboard in a window you cannot interact with is not a second view.
 
-### The dashboard draws the segmentation policy
+### The dashboard reads top to bottom
 
-Each zone is a **floor, stacked by attacker depth**: a breadth-first walk from the
-internet-facing hosts, so one floor down is one segmentation boundary crossed. The red path
-drops through the floors to the crown jewel and leaves a hole in each one it breaks through.
+The headline is the chance the most likely attack works. Under it is that attack, one step after
+another, with the CVE used at each step and the chance it works. Then what to fix first (the share
+of likely attacks that go through each machine), and every machine grouped by zone. Zones run in
+**attacker depth**: a breadth-first walk from the internet-facing hosts, so one zone over is one
+segmentation boundary crossed.
 
-Height is `P(exploit)`, never CVSS, so the dashboard can't quietly contradict the claim the
-project rests on. Red is only ever the most likely path, gold marks the crown jewel, and
-every zone has its own color.
-Picking a host shows its own links and its CVEs. Drag to turn the map.
+Every percentage on a machine is `P(exploit)`, never CVSS, so the dashboard can't quietly
+contradict the claim the project rests on. Red is only ever the most likely attack. Picking a
+machine shows its CVEs, what can attack it and what it can be used to attack.
 
-Both browser views share one stylesheet (`assets/app.css`). The 3D map is `assets/scene.js`,
-bundled with three.js into `assets/scene.min.js` (the build command is at the top of the file).
+Both browser views share one stylesheet (`assets/app.css`), with no libraries and no build step.
 
 ```bash
 python main_from_cves.py                  # uses data/known_hosts.json
@@ -297,12 +297,11 @@ attack-path-modeler/
 │   └── known_hosts*.json
 ├── assets/
 │   ├── app.css               # design tokens shared by both pages
-│   ├── scene.js              # the 3D map (scene.min.js is the bundled copy)
 │   └── pipeline.js           # the build pipeline in the browser, for the hosted builder
 ├── main.py
 ├── main_from_cves.py
 ├── index.html                # GitHub Pages entry point -> dashboard
-├── dashboard.html            # stacked-zone attack graph, chain, choke points
+├── dashboard.html            # the attack step by step, choke points, every machine
 └── builder.html              # build a graph from typed CVE IDs
 ```
 
