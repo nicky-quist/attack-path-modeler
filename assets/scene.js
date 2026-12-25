@@ -6,18 +6,19 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-// one color of card for everything, so the only thing that stands out is the attack
-const RED = new T.Color("#e8200c"), CARD = new T.Color("#ffc814"), INK = new T.Color("#17130a"), GAP = 5.5, CELL = 2.75, THICK = .3;
+// every zone gets its own color. Red is only ever the attack and gold only the target, so neither is in the list
+export const COLORS = ["#2f86ff", "#a24bff", "#00c2a8", "#e64fd0", "#7ac943", "#4fc3f7"];
+const RED = new T.Color("#ff2d46"), GOLD = new T.Color("#ffc42e"), BG = new T.Color("#0a0d18"), GAP = 5.5, CELL = 2.75, THICK = .3;
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const std = o => new T.MeshStandardMaterial({ roughness: .82, metalness: 0, ...o });
 
 /** zones: [{name, hosts}] from the outside in. on: {hover, pick, place} */
 export function floors(canvas, zones, links, path, on) {
-  const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+  const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  r.setClearColor(BG); r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
   const scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 200);
   scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .42;
-  const sun = new T.DirectionalLight(0xffffff, 2.05); sun.position.set(-15, 17, 13); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -.0005;
+  const sun = new T.DirectionalLight(0xffffff, 2.3); sun.position.set(-15, 17, 13); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -.0005;
 
   const cols = Math.max(2, Math.ceil(Math.sqrt(Math.max(...zones.map(z => z.hosts.length)) * 1.4))), rows = Math.ceil(Math.max(...zones.map(z => z.hosts.length)) / cols);
   const W = cols * CELL + 1.5, D = rows * CELL + 2.1, H = (zones.length - 1) * GAP, all = new T.Group(), hosts = new Map(), marks = [], slabs = [];
@@ -25,23 +26,23 @@ export function floors(canvas, zones, links, path, on) {
 
   zones.forEach((z, i) => {
     const y = H / 2 - i * GAP;
-    slabs.push({ y, name: z.name });
+    const hue = new T.Color(COLORS[i % COLORS.length]); slabs.push({ y, name: z.name, hue });
     // the ones on the path go in the middle, the rest fill in around them
     const n = z.hosts.length, spots = [];
     for (let k = 0; k < n; k++) { const row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols), used = Math.ceil(n / cols); spots.push([(k % cols - (inRow - 1) / 2) * CELL - (used - 1 - row) % 2 * 1.1, (row - (used - 1) / 2) * CELL - .85]); }
     const front = [...spots].sort((a, b) => Math.hypot(a[0], a[1] - CELL / 2) - Math.hypot(b[0], b[1] - CELL / 2));
     [...z.hosts].sort((a, b) => path.includes(b.id) - path.includes(a.id)).forEach((h, k) => {
       const [x, zz] = front[k], p = h.max_p_exploit || 0, tall = .3 + p * 1.15, jewel = h.is_crown_jewel, g = new T.Group();
-      const mat = std({ color: path.includes(h.id) ? RED : CARD, transparent: true });
+      const mat = std({ color: path.includes(h.id) ? RED : hue, transparent: true });
       // a stack of servers, more of them the easier it is to break into
-      const box = new T.Group(), n = Math.max(1, Math.round(tall / .29)), unit = new RoundedBoxGeometry(1.3, .24, 1.3, 2, .035), slot = new T.MeshBasicMaterial({ color: path.includes(h.id) ? 0x5c0a02 : 0x8a6500, transparent: true });
+      const box = new T.Group(), n = Math.max(1, Math.round(tall / .29)), unit = new RoundedBoxGeometry(1.3, .24, 1.3, 2, .035), slot = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true });
       for (let u = 0; u < n; u++) {
         const m = new T.Mesh(unit, mat), l = new T.Mesh(new T.BoxGeometry(.62, .05, .02), slot);
         m.position.y = .13 + u * .29; l.position.set(-.18, m.position.y, .652); m.castShadow = m.receiveShadow = true; m.userData.id = h.id; box.add(m, l);
       }
       const topY = n * .29; g.add(box);
-      if (jewel) { const cap = new T.Mesh(new T.OctahedronGeometry(.5), std({ color: INK, roughness: .35 })); cap.scale.y = 1.3; cap.position.y = topY + .75; cap.castShadow = true; g.add(cap); }
-      const ring = new T.Mesh(new T.RingGeometry(.92, 1.02, 48), new T.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: .9, depthWrite: false })); ring.visible = false; ring.rotation.x = -Math.PI / 2; ring.position.y = .012; g.add(ring);
+      if (jewel) { const cap = new T.Mesh(new T.OctahedronGeometry(.5), std({ color: GOLD, roughness: .3, emissive: GOLD, emissiveIntensity: .35 })); cap.scale.y = 1.3; cap.position.y = topY + .75; cap.castShadow = true; g.add(cap); }
+      const ring = new T.Mesh(new T.RingGeometry(.92, 1.02, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false })); ring.visible = false; ring.rotation.x = -Math.PI / 2; ring.position.y = .012; g.add(ring);
       g.position.set(x, y, zz); all.add(g);
       hosts.set(h.id, { g, box, mat, slot, ring, top: new T.Vector3(x, y + topY + (jewel ? 1.5 : 0), zz), foot: new T.Vector3(x, y, zz), floor: i });
       marks.push({ key: h.id, up: !path.includes(h.id) && topY > .6, at: path.includes(h.id) || topY < .6 ? new T.Vector3(x, y, zz + .7) : new T.Vector3(x, y + topY * .5, zz + .65) });
@@ -66,21 +67,22 @@ export function floors(canvas, zones, links, path, on) {
       const y = slabs[f].y, p = c.getPoint(k / 400), q = c.getPoint((k - 1) / 400);
       if ((p.y < y) != (q.y < y)) holes.push({ f, x: p.x, z: p.z, at: k / 400 });
     }
-    all.add(m, bead, tip); return { c, g, bead, tip, holes, n: g.index.count };
+    const glow = [.24, .4].map(w => { const h = new T.Mesh(new T.TubeGeometry(c, 120, w, 14), new T.MeshBasicMaterial({ color: RED, transparent: true, opacity: .16, depthWrite: false })); h.geometry.setDrawRange(0, 0); h.renderOrder = 2; all.add(h); return h.geometry; });
+    all.add(m, bead, tip); return { c, g, glow, bead, tip, holes, n: g.index.count };
   });
   // floors with the zone name printed on them, and a real hole where the attack comes through
-  function print(name) {
+  function print(name, hue) {
     const c = document.createElement("canvas"), g = c.getContext("2d"), k = 110; c.width = W * k; c.height = D * k;
-    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#17130a";
+    g.fillStyle = "#" + BG.clone().lerp(hue, .1).getHexString(); g.fillRect(0, 0, c.width, c.height); g.strokeStyle = g.fillStyle = "#" + hue.getHexString(); g.lineWidth = .14 * k; g.strokeRect(0, 0, c.width, c.height);
     if ("fontStretch" in g) g.fontStretch = "condensed";
-    let px = 1.5 * k; const set = () => g.font = `800 ${px}px Archivo, sans-serif`; set();
+    let px = 1.25 * k; const set = () => g.font = `800 ${px}px Archivo, sans-serif`; set();
     while (g.measureText(name).width > c.width * .94 && px > 20) { px *= .94; set(); }
     g.fillText(name, .22 * k, c.height - .26 * k);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t;
   }
   const rough = (o, i) => Array.from({ length: 11 }, (_, k) => { const a = k / 11 * Math.PI * 2, d = .62 + .3 * Math.abs(Math.sin(k * 5.3 + i * 2.1)); return [o.x + Math.cos(a) * d, o.z + Math.sin(a) * d]; });
   slabs.forEach((z, i) => {
-    const cuts = steps.flatMap(s => s.holes).filter(o => o.f == i), top = std({ color: CARD, map: print(z.name) }), edge = std({ color: CARD });
+    const cuts = steps.flatMap(s => s.holes).filter(o => o.f == i), top = std({ map: print(z.name, z.hue) }), edge = std({ color: z.hue, emissive: z.hue, emissiveIntensity: .35 });
     const make = open => {
       const sh = new T.Shape([[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]].map(p => new T.Vector2(...p)));
       if (open) cuts.forEach((o, k) => sh.holes.push(new T.Path(rough(o, i + k).map(([x, zz]) => new T.Vector2(x, -zz)))));
@@ -90,8 +92,10 @@ export function floors(canvas, zones, links, path, on) {
     };
     const whole = make(false); if (!cuts.length) return;
     const broken = make(true), bits = new T.Group(); broken.visible = bits.visible = false; all.add(bits);
-    // black behind the hole, so it reads from across the room
-    cuts.forEach((o, k) => { const m = new T.Mesh(new T.ShapeGeometry(new T.Shape(rough(o, i + k).map(([x, zz]) => new T.Vector2(x, -zz)))), new T.MeshBasicMaterial({ color: INK, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = z.y - THICK + .02; bits.add(m); });
+    // dark behind the hole and a hot rim around it
+    cuts.forEach((o, k) => { const m = new T.Mesh(new T.ShapeGeometry(new T.Shape(rough(o, i + k).map(([x, zz]) => new T.Vector2(x, -zz)))), new T.MeshBasicMaterial({ color: 0x05060c, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = z.y - THICK + .02; bits.add(m);
+      const rim = new T.CurvePath(), p = rough(o, i + k).map(([x, zz]) => new T.Vector3(x, z.y + .02, zz)); p.forEach((a, q) => rim.add(new T.LineCurve3(a, p[(q + 1) % p.length])));
+      for (const [w, op] of [[.05, 1], [.15, .25]]) bits.add(new T.Mesh(new T.TubeGeometry(rim, 132, w, 8, true), new T.MeshBasicMaterial({ color: RED, transparent: op < 1, opacity: op, depthWrite: op == 1 }))); });
     // the pieces it knocked out, falling
     cuts.forEach((o, k) => {
       const e = rough(o, i + k);
@@ -105,16 +109,16 @@ export function floors(canvas, zones, links, path, on) {
   });
   // thin posts, so it reads as one building
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1]]) for (let i = 1; i < slabs.length; i++) {
-    const m = new T.Mesh(new T.BoxGeometry(.16, GAP - THICK, .16), std({ color: CARD })); m.position.set(x * (W / 2 - .2), slabs[i].y + (GAP - THICK) / 2, z * (D / 2 - .2)); m.castShadow = true; all.add(m);
+    const m = new T.Mesh(new T.BoxGeometry(.1, GAP - THICK, .1), std({ color: slabs[i].hue })); m.position.set(x * (W / 2 - .2), slabs[i].y + (GAP - THICK) / 2, z * (D / 2 - .2)); m.castShadow = true; all.add(m);
   }
-  const lineMat = new T.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: .85 }), web = new T.Group(); all.add(web);
+  const lineMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75 }), web = new T.Group(); all.add(web);
 
   const ctl = new OrbitControls(cam, canvas); ctl.enablePan = false; ctl.minPolarAngle = .55; ctl.maxPolarAngle = 1.35; ctl.minZoom = .6; ctl.maxZoom = 3; ctl.enableDamping = !still;
   cam.position.setFromSphericalCoords(60, 1.06, -.5);
   let w = 0, h = 0, busy = false, run = null, until = 0, from = 0;
   const v = new T.Vector3();
   function reveal(t) { // t counts steps, so 1.5 is halfway through the second
-    steps.forEach((s, i) => { const k = Math.max(0, Math.min(1, t - i)), e = k * k * (3 - 2 * k); s.g.setDrawRange(0, Math.floor(s.n * e / 6) * 6); s.bead.visible = k > 0 && k < 1; s.bead.position.copy(s.c.getPoint(e)); s.tip.visible = k >= 1; s.holes.forEach(o => o.set(e > o.at)); });
+    steps.forEach((s, i) => { const k = Math.max(0, Math.min(1, t - i)), e = k * k * (3 - 2 * k); [s.g, ...s.glow].forEach(g => g.setDrawRange(0, Math.floor(s.n * e / 6) * 6)); s.bead.visible = k > 0 && k < 1; s.bead.position.copy(s.c.getPoint(e)); s.tip.visible = k >= 1; s.holes.forEach(o => o.set(e > o.at)); });
     on.step && on.step(Math.min(steps.length, Math.floor(t + .001)));
   }
   function frame(now) {
@@ -138,7 +142,7 @@ export function floors(canvas, zones, links, path, on) {
     size(a, b) {
       w = a; h = b; r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h, false);
       // on a wide screen the building stands to the right, in front of the number
-      const side = w > 900, wide = W * .88 + D * .5 + .6, tall = H * .88 + D * .5 + W * .24 + 2.6, s = Math.max(tall / 2, wide / 2 * h / (side ? w * .6 : w)), dx = side ? s * w / h * .4 : 0, dy = side ? -.1 : .2;
+      const side = w > 900, wide = W * .88 + D * .5 + .6, tall = H * .88 + D * .5 + W * .24 + 2.6, s = Math.max(tall / 2, wide / 2 * h / (side ? w * .64 : w)), dx = side ? s * w / h * .33 : 0, dy = side ? -.1 : .2;
       cam.left = -s * w / h - dx; cam.right = s * w / h - dx; cam.top = s + dy; cam.bottom = -s + dy; cam.updateProjectionMatrix(); r.shadowMap.needsUpdate = true; kick();
     },
     play() { run = performance.now(); kick(); },

@@ -233,7 +233,8 @@ internet-facing hosts, so one floor down is one segmentation boundary crossed. T
 drops through the floors to the crown jewel and leaves a hole in each one it breaks through.
 
 Height is `P(exploit)`, never CVSS, so the dashboard can't quietly contradict the claim the
-project rests on. Red is only ever the most likely path, and black marks the crown jewel.
+project rests on. Red is only ever the most likely path, gold marks the crown jewel, and
+every zone has its own color.
 Picking a host shows its own links and its CVEs. Drag to turn the map.
 
 Both browser views share one stylesheet (`assets/app.css`). The 3D map is `assets/scene.js`,

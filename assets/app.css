@@ -10,32 +10,32 @@
 @font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; src: url(fonts/archivo.woff2) format("woff2"); }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   /* Surfaces, dark to light. Each step is a real elevation, not decoration. */
-  --bg:        #ffc814;
-  --surface:   #ffc814;
-  --surface-2: #ffd84d;
-  --surface-3: #e0ac00;
+  --bg:        #0a0d18;
+  --surface:   #121728;
+  --surface-2: #1a2036;
+  --surface-3: #2a3250;
 
-  --line:      #17130a;
-  --line-soft: #17130a59;
+  --line:      #333c5e;
+  --line-soft: #232a45;
 
-  --text:      #17130a;
-  --text-dim:  #4a3c0c;
-  --text-faint:#4a3c0c;
+  --text:      #f4f6ff;
+  --text-dim:  #aeb7d4;
+  --text-faint:#aeb7d4;
 
   /* Semantic colour. Red is always "risk", blue is always "likelihood /
      EPSS", amber is always "crown jewel". They never mean anything else. */
-  --risk:      #e8200c;
-  --risk-dim:  #e8200c;
-  --info:      #17130a;
-  --info-dim:  #17130a;
+  --risk:      #ff2d46;
+  --risk-dim:  #ff2d46;
+  --info:      #4d9aff;
+  --info-dim:  #4d9aff;
   --good:      #17784c;
-  --good-dim:  #17130a;
+  --good-dim:  #00c2a8;
   --jewel:     #8a5a00;
 
-  --radius:    0;
-  --radius-sm: 0;
+  --radius:    10px;
+  --radius-sm: 7px;
 
   --font: Archivo, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;

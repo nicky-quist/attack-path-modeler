@@ -16,45 +16,23 @@
   html, body { height: auto; min-height: 100%; }
   .app { grid-template-rows: auto 1fr; height: auto; min-height: 100vh; overflow: visible; }
 
-  .topbar { border: 0; padding: 0 2.8vw; } .topbar .brand h1 { font-size: 17px; } .topbar .brand .tag { display: none; }
-  .topbar nav a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-
+  .topbar { border: 0; } .topbar .brand h1 { font-size: 18px; } .topbar .brand .tag { display: none; } .topbar nav a { color: var(--text); }
   /* the pitch stays put on the left while the hosts scroll past it */
-  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 6vw; padding: 10px 2.8vw 80px; width: 100%; }
-  .lede { position: sticky; top: 24px; align-self: start; }
-  .lede h2 { font-size: min(11.2vw, 23vh); line-height: .84; font-stretch: 62%; font-weight: 800; letter-spacing: -.035em; margin: 0 0 26px -.04em; }
-  .lede p { margin: 0 0 14px; font-size: 18px; line-height: 1.4; max-width: 30em; }
-  .lede .hint { font-size: 15px; color: var(--text-dim); }
-
-  .card.host { border: 0; border-top: 3px solid var(--text); padding: 12px 0 30px; margin: 0; }
-  .host .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px; }
-  .host .grid .full { grid-column: 1 / -1; }
-  .host-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
-  .host-head .n { font-size: 30px; line-height: 1; font-stretch: 75%; font-weight: 800; }
-  .remove { background: none; border: 0; padding: 0; color: var(--text); font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-  .remove:hover { text-decoration-thickness: 4px; }
-  input[type=text] { background: none; border: 0; border-bottom: 2px solid var(--text); padding: 4px 0; font-size: 19px; font-weight: 600; font-family: var(--font); }
-  input[type=text]::placeholder { color: #17130a8c; font-weight: 450; }
-  input[type=text]:focus { box-shadow: 0 3px var(--text); }
-  label.field > span { margin: 0; }
-  .row-footer { grid-column: 1 / -1; }
-  .check { display: flex; align-items: center; gap: 10px; font-size: 16px; } .check input { accent-color: var(--text); width: 20px; height: 20px; margin: 0; }
-
-  .actions { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; border-top: 3px solid var(--text); padding-top: 20px; }
-  .actions .btn { background: none; border: 0; padding: 0; font-weight: 700; font-size: 16px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .actions .btn:hover { text-decoration-thickness: 4px; }
-  .actions .btn-primary { margin-left: auto; min-height: 54px; padding: 0 26px; font-size: 19px; font-weight: 750; } .actions .btn-primary:hover { background: var(--text); }
-  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
-
-  #status { margin-top: 24px; display: none; } #status.show { display: block; }
-  #status .notice { background: var(--text); color: #fff; border: 0; padding: 20px 22px; font-size: 16px; --text-dim: #e4d9b4; --text-faint: #e4d9b4; --surface-3: #ffffff3d; --info: #ffc814; }
-  #status .notice.error { background: var(--risk); } #status a { color: #ffc814; } #status .error a { color: #fff; }
-  #status .bar-row:hover { background: none; } #status .bar-row .name, #status .bar-row .value { font-size: 15px; }
-  .result-chain { font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
-
-  @media (max-width: 900px) {
-    .topbar { padding: 0 18px; } .wrap { grid-template-columns: minmax(0, 1fr); padding: 6px 18px 50px; } .lede { position: static; margin-bottom: 30px; } .lede h2 { font-size: 25vw; }
-    .actions .btn-primary { margin: 0; width: 100%; }
-  }
+  .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 6vw; padding: 34px 40px 80px; width: 100%; max-width: 1600px; }
+  .lede { position: sticky; top: 34px; align-self: start; }
+  .lede h2 { font-size: clamp(40px, 4.4vw, 64px); line-height: 1; font-stretch: 88%; font-weight: 750; letter-spacing: -.025em; margin: 0 0 18px; }
+  .lede p { margin: 0 0 14px; font-size: 18px; line-height: 1.45; max-width: 28em; } .lede .hint { font-size: 15px; color: var(--text-dim); }
+  .card.host { padding: 18px 20px 20px; margin-bottom: 14px; } .host:nth-child(4n+1) { --c: #5ca1ff; } .host:nth-child(4n+2) { --c: #bb7bff; } .host:nth-child(4n+3) { --c: #00c2a8; } .host:nth-child(4n) { --c: #e64fd0; }
+  .host .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .host .grid .full, .row-footer { grid-column: 1 / -1; }
+  .host-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .host-head .n { font-size: 19px; font-weight: 700; color: var(--c); }
+  .remove { background: none; border: 0; color: var(--text-dim); font-weight: 600; } .remove:hover { color: #fff; text-decoration: underline; }
+  input[type=text] { background: var(--bg); font-size: 16px; font-family: var(--font); } input[type=text]:focus { box-shadow: 0 0 0 3px #4d9aff55; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 16px; } .check input { accent-color: var(--info); width: 18px; height: 18px; margin: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; } .actions button { min-height: 46px; font-weight: 600; font-size: 16px; } .actions .btn-primary { margin-left: auto; padding: 6px 24px; background: #db1531; } .actions .btn-primary:hover { background: #f0203e; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #status { margin-top: 20px; display: none; } #status.show { display: block; } #status .notice { background: var(--surface-2); color: var(--text); padding: 18px 20px; font-size: 16px; }
+  #status .bar-row .name, #status .bar-row .value { font-size: 15px; } .result-chain { font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+  @media (max-width: 900px) { .topbar { padding: 0 18px; } .wrap { grid-template-columns: minmax(0, 1fr); padding: 16px 18px 50px; } .lede { position: static; margin-bottom: 20px; } .actions .btn-primary { margin: 0; width: 100%; } }
   @media (max-width: 460px) { .host .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
