@@ -228,9 +228,11 @@ duplicating the dashboard in a window you cannot interact with is not a second v
 
 ### Try to stop the attack
 
-The dashboard draws one thing: the most likely route in, with the chance it works. Click a machine
-to fix it and the page finds the attacker's next best route and updates the chance. It uses the
-same rule as `src/analysis.py` (multiply the chance of each step, take the best route).
+The dashboard shows the most likely attacks in order, with the chance each one works. Pick one to
+see it on the map and read how each step works. Click a machine to fix it and everything updates:
+the attacker's next best route, what they can still reach and how many more fixes it takes. It uses
+the same rule as `src/analysis.py` (multiply the chance of each step, take the best route). The
+Vulnerabilities page lists every hole by how likely it is to be used.
 
 In the sample network no single fix helps, because the attacker goes around it. It takes three to
 get from 99.7% to under 5%, and four to stop it. "Show me how to stop it" finds the smallest set
@@ -303,7 +305,7 @@ attack-path-modeler/
 ├── main.py
 ├── main_from_cves.py
 ├── index.html                # GitHub Pages entry point -> dashboard
-├── dashboard.html            # the attack step by step, choke points, every machine
+├── dashboard.html            # likely attacks, network map, choke points, vulnerabilities
 └── builder.html              # build a graph from typed CVE IDs
 ```
 
