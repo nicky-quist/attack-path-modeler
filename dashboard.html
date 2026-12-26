@@ -220,7 +220,7 @@ function render(data) {
     $("title").textContent = !hasPath ? "No attack can reach the most important machine" : now ? `An attacker can reach ${name(now.path.at(-1))}` : `No one can reach ${name(goal)} now`;
     $("say").innerHTML = !hasPath ? "Nothing gets through with these rules." : !now ? `You closed every way in by fixing ${list([...fixed].map(bold))}.`
       : !fixed.size ? (through.length ? `The most likely way in is through ${list(through.map(bold))}.` : "They can hit it straight from the start.")
-      : same && last ? `You fixed ${bold(last)}, but the attacker wasn't using it. Nothing changed.`
+      : same && last ? `You fixed ${bold(last)}, but their best way in is still the same.`
       : last && through.length ? `You fixed ${bold(last)}, so the attacker goes through ${list(through.map(bold))} instead.` : `You've fixed ${fixed.size} machine${fixed.size > 1 ? "s" : ""}. They can still get in.`;
     const got = hasPath ? reach() : new Set(), need = hasPath ? fewest() : [], open = holes.filter(v => v.in_kev && !fixed.has(v.host)).length, all = data.nodes.length - (hasPath ? 1 : 0);
     $("kpis").innerHTML = [["Chance they get in", now ? pct(p) : "0%", "", tone(p)], ["Machines they can reach", got.size, ` of ${all}`, got.size ? "" : "safe"], ["Holes hackers already use", open, ` of ${holes.length}`, open ? "" : "safe"], ["Fixes needed to stop it", need ? need.length : "None work", "", need && !need.length ? "safe" : ""]]
