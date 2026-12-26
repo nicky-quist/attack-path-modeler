@@ -1,4 +1,4 @@
 networkx
 matplotlib
-torch
+torch<2.15
 torch-geometric

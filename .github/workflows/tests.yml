@@ -22,8 +22,9 @@ jobs:
       # requirements.txt` resolves the CUDA build, which is several GB and
       # useless on a runner with no GPU. Once torch is present, pip treats the
       # requirement as satisfied and leaves it alone.
+      # Torch 2.16 dropped torch.jit.script, which torch-geometric 2.8.1 still needs.
       - name: Install CPU torch
-        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+        run: pip install "torch<2.15" --index-url https://download.pytorch.org/whl/cpu
 
       - name: Install remaining dependencies
         run: pip install -r requirements.txt
